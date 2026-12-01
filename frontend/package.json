@@ -19,7 +19,7 @@
     "pdfjs-dist": "4.8.69",
     "react": "19.0.0",
     "react-dom": "19.0.0",
-    "react-router-dom": "7.18.3",
+    "react-router-dom": "7.18.7",
     "sonner": "2.0.3",
     "tailwindcss-animate": "1.0.7",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
