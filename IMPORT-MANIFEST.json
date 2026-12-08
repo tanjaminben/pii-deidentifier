@@ -66,8 +66,9 @@
     },
     {
       "path": "frontend/index.html",
-      "bytes": 985,
-      "sha256": "2ef06dd515bcdac3942419eaa8f09f1debd7060ef9ef1c9ee013161553ebd14d"
+      "bytes": 977,
+      "sha256": "8019a0accaf8682b3a0e6afc9c64a028358b8a96e29cb497f75a8deb23836e5d",
+      "supersedesSha256": "2ef06dd515bcdac3942419eaa8f09f1debd7060ef9ef1c9ee013161553ebd14d"
     },
     {
       "path": "frontend/jsconfig.json",
@@ -76,13 +77,15 @@
     },
     {
       "path": "frontend/package-lock.json",
-      "bytes": 113083,
-      "sha256": "bd410550379a8620f31ef32a15812db0f5cd26f76982b065ac3ab8ab41c2cbac"
+      "bytes": 113177,
+      "sha256": "8403dff1f906e65be385618527628ba5ca62bc05a39bf21002f6ab11f6768af9",
+      "supersedesSha256": "bd410550379a8620f31ef32a15812db0f5cd26f76982b065ac3ab8ab41c2cbac"
     },
     {
       "path": "frontend/package.json",
       "bytes": 1196,
-      "sha256": "4acfea0fb3e189f2fc30a436b42f3d8f563f218be8de8d047aeec1c365cdf43a"
+      "sha256": "9e31b58d8875a45b30ea12f84f159b6a8adc760581fbe55973344a2b7a79a24f",
+      "supersedesSha256": "4acfea0fb3e189f2fc30a436b42f3d8f563f218be8de8d047aeec1c365cdf43a"
     },
     {
       "path": "frontend/postcss.config.js",
@@ -186,8 +189,9 @@
     },
     {
       "path": "frontend/src/index.css",
-      "bytes": 36571,
-      "sha256": "0c663c9c402aebfb9fdaaadee309e6cce857ba19e079cac12035f8ad6227e7c2"
+      "bytes": 34559,
+      "sha256": "52ee7a93983bf35cde765166549b2b7f582910381221e7476d1336ae25119add",
+      "supersedesSha256": "0c663c9c402aebfb9fdaaadee309e6cce857ba19e079cac12035f8ad6227e7c2"
     },
     {
       "path": "frontend/src/index.jsx",
@@ -226,13 +230,15 @@
     },
     {
       "path": "frontend/src/redactorium/components/Footer.jsx",
-      "bytes": 762,
-      "sha256": "f92786a421ff9278c3571ad0f4a1a97543c23e9eb8aa6c9eaba30f33d66c115a"
+      "bytes": 511,
+      "sha256": "16aa269d7ce1898902d40e0fdabc0ec4e0cce8051532740ef881790bcece6614",
+      "supersedesSha256": "f92786a421ff9278c3571ad0f4a1a97543c23e9eb8aa6c9eaba30f33d66c115a"
     },
     {
       "path": "frontend/src/redactorium/components/Masthead.jsx",
-      "bytes": 1370,
-      "sha256": "386284f87b8ae69389a97bc9ae8665134810e42e5fc47ec02ddee50056f00e15"
+      "bytes": 610,
+      "sha256": "a9d4cd9917ee8e0b05ce53fb6e4ecf672c9fbc16694b15e8482a64da29ae51fc",
+      "supersedesSha256": "386284f87b8ae69389a97bc9ae8665134810e42e5fc47ec02ddee50056f00e15"
     },
     {
       "path": "frontend/src/redactorium/components/PresetsBar.jsx",
@@ -399,8 +405,9 @@
     },
     {
       "path": "LICENSE",
-      "bytes": 1070,
-      "sha256": "027f955c57cd61c45a41f75f53642e90906f32ac3673c68ccce713b0fe2c47aa"
+      "bytes": 1064,
+      "sha256": "ad499b46ef3aab776a85bffec0b7dfa17e99cb44a1be017780668203acf757c3",
+      "supersedesSha256": "027f955c57cd61c45a41f75f53642e90906f32ac3673c68ccce713b0fe2c47aa"
     },
     {
       "path": "licenses/pdfjs-dist-Apache-2.0.txt",
