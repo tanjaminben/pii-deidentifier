@@ -77,9 +77,9 @@
     },
     {
       "path": "frontend/package-lock.json",
-      "bytes": 113177,
-      "sha256": "8403dff1f906e65be385618527628ba5ca62bc05a39bf21002f6ab11f6768af9",
-      "supersedesSha256": "bd410550379a8620f31ef32a15812db0f5cd26f76982b065ac3ab8ab41c2cbac"
+      "bytes": 113379,
+      "sha256": "3f0e6ca19925e915df6333518043b551d3206268f9be3c822c8b93000d1c1f26",
+      "supersedesSha256": "8403dff1f906e65be385618527628ba5ca62bc05a39bf21002f6ab11f6768af9"
     },
     {
       "path": "frontend/package.json",
