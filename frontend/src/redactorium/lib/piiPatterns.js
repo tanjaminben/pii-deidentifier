@@ -352,10 +352,10 @@ export const DETECTORS = [
       if (!new RegExp(`^${word}(?:,? ${word}){1,3}$`, "u").test(s)) return 0;
       return 0.55;
     },
-    columnHint: /((^|[^a-z])(full[_ ]?|first[_ ]?|last[_ ]?|customer[_ ]?|patient[_ ]?|employee[_ ]?|contact[_ ]?|client[_ ]?|given[_ ]?|family[_ ]?)?name([^a-z]|$)|surname|given)/i,
+    columnHint: /((^|[^a-z])(full[_ ]?|first[_ ]?|last[_ ]?|customer[_ ]?|patient[_ ]?|employee[_ ]?|contact[_ ]?|client[_ ]?|given[_ ]?|family[_ ]?)?name([^a-z]|$)|surname|given|(^|[^a-z])(attendee|member|owner|assignee)s?([^a-z]|$))/i,
     // A role on its own ("Student", "Instructor") is a person column; with a field word
     // ("Student ID", "Teacher Rating") it is not. The detector checks the field words.
-    roleHint: /(^|[^a-z])(attendee|member|owner|assignee|student|learner|pupil|instructor|teacher|trainer|tutor|trainee|participant|delegate|candidate|registrant|enrollee|person|staff)s?([^a-z]|$)/i,
+    roleHint: /(^|[^a-z])(student|learner|pupil|instructor|teacher|trainer|tutor|trainee|participant|delegate|candidate|registrant|enrollee|person|staff)s?([^a-z]|$)/i,
     columnHintBoost: 0.35,
   },
   {

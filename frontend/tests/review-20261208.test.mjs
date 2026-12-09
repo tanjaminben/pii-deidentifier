@@ -209,3 +209,9 @@ test("Review: a flagged column name never reaches a saved preset", async () => {
   const preset = makePresetFromPlan("p", planFrom(detection), detection);
   assert.ok(!JSON.stringify(preset).includes("Lovelace"));
 });
+
+test("Review: Account Owner and Team Member stay name columns", () => {
+  const detection = detectColumns(table(["Account Owner", "Team Member"], [["Ada", "ada lovelace"], ["Grace", "grace hopper"]]));
+  assert.equal(topOf(detection, "Account Owner"), "person_name");
+  assert.equal(topOf(detection, "Team Member"), "person_name");
+});
