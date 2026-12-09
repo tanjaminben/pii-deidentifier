@@ -46,8 +46,8 @@
     },
     {
       "path": "docs/PROCESSING.md",
-      "bytes": 9969,
-      "sha256": "affb4ac9594ca00a923e7e0b2cae169e100c81ffc3050c56fabcce6389ed42ab"
+      "bytes": 9967,
+      "sha256": "0a168193643b3eea169e10b37f85c9e08907619b782a19a17bcfbd9b2da08374"
     },
     {
       "path": "frontend/.gitignore",
@@ -66,8 +66,8 @@
     },
     {
       "path": "frontend/index.html",
-      "bytes": 977,
-      "sha256": "8019a0accaf8682b3a0e6afc9c64a028358b8a96e29cb497f75a8deb23836e5d"
+      "bytes": 960,
+      "sha256": "e71d79239f6e56db89fb80f435ad1fd3bcbc8386f152cdfa3e8f5b01773055b3"
     },
     {
       "path": "frontend/jsconfig.json",
@@ -141,8 +141,8 @@
     },
     {
       "path": "frontend/README.md",
-      "bytes": 703,
-      "sha256": "ec751acf4576f5656ddc918f65a1a9146e6237b6c27ab58bfc2f370e0c36bc89"
+      "bytes": 701,
+      "sha256": "ed7c979ad0464e8c5576d5c3cc43ecc6bbd23f54bf38c20159a2f132c1ce1b25"
     },
     {
       "path": "frontend/src/App.css",
@@ -226,8 +226,8 @@
     },
     {
       "path": "frontend/src/redactorium/components/Footer.jsx",
-      "bytes": 511,
-      "sha256": "16aa269d7ce1898902d40e0fdabc0ec4e0cce8051532740ef881790bcece6614"
+      "bytes": 509,
+      "sha256": "d4c22ceb8dc8b44d3eb293d2e42845011abd1eafc20234041ebc92666cee57b6"
     },
     {
       "path": "frontend/src/redactorium/components/Masthead.jsx",
@@ -281,8 +281,8 @@
     },
     {
       "path": "frontend/src/redactorium/lib/parsers.js",
-      "bytes": 9571,
-      "sha256": "b6ec17e2915b194ae91d3d794cb92415f1e7c3f40a4fb3511423b0e139074363"
+      "bytes": 9569,
+      "sha256": "81561dcbdd7a09f4f1b413d959225a1ce5f29946ddeb4b44a78778bcbdd8d3f0"
     },
     {
       "path": "frontend/src/redactorium/lib/pdfText.js",
@@ -406,8 +406,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 3753,
-      "sha256": "a72b0c299197b15809aca6d115ff6e0346988c3c2fbf1ca19e022752e88b67fc"
+      "bytes": 3751,
+      "sha256": "6bcf7f63b5e44e59ace4ae7892620b50da6c56127bb7601c9086233d595993c8"
     },
     {
       "path": "scripts/verify-source.mjs",

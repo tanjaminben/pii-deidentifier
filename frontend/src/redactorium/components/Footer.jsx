@@ -4,7 +4,7 @@ export default function Footer() {
   return (
     <footer className="site-colophon">
       <nav aria-label="Footer">
-        <a href="https://ben-tan.com/tools/pii-deidentifier/">PII De-identifier</a>
+        <a href="https://ben-tan.com/tools/pii-deidentifier/">PII Redactorium</a>
         <a href="https://github.com/tanjaminben/pii-deidentifier">Source</a>
         <a href="mailto:hello@ben-tan.com">Contact</a>
       </nav>

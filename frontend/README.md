@@ -1,4 +1,4 @@
-# PII De-identifier frontend
+# PII Redactorium frontend
 
 This standalone React interface parses and transforms supported files in the browser.
 See the [repository README](../README.md) for formats, limitations, and local commands.

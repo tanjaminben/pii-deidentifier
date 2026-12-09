@@ -33,7 +33,7 @@ fakes uses named placeholders ending in `ZZ`, which is not a US state abbreviati
 regions such as "Greater Los Angeles Area" are outside this rule.
 
 These patterns do not identify employers, schools or other organizations in running text.
-PII De-identifier does not make a resume anonymous by itself; read the clean file before it goes out.
+PII Redactorium does not make a resume anonymous by itself; read the clean file before it goes out.
 
 In a spreadsheet, some weak shapes count only in a column named for them: five digits in a ZIP
 column, six to nine letters and digits in a passport or driver's license column, a decimal in a
