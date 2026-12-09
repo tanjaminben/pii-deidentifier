@@ -1,7 +1,8 @@
 import FindingsTable from "@/redactorium/components/FindingsTable";
 import TreatmentLegend from "@/redactorium/components/TreatmentLegend";
+import PreviewTable from "@/redactorium/components/PreviewTable";
 
-export default function DetectionView({ detection, columnPlan, onPlanChange, fileMeta, onChangeFile, notice, headingRef }) {
+export default function DetectionView({ detection, columnPlan, onPlanChange, fileMeta, onChangeFile, notice, headingRef, parsed, salt, extra }) {
   const empty = detection.length === 1 && detection[0].empty;
   return (
     <section className="max-w-6xl mx-auto px-4 md:px-6 mt-8 md:mt-12">
@@ -18,6 +19,7 @@ export default function DetectionView({ detection, columnPlan, onPlanChange, fil
         <>
           <TreatmentLegend />
           <FindingsTable detection={detection} columnPlan={columnPlan} onPlanChange={onPlanChange} />
+          {parsed && <PreviewTable parsed={parsed} columnPlan={columnPlan} salt={salt} extra={extra} />}
         </>
       )}
 

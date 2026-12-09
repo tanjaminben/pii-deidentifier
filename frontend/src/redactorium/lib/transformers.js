@@ -8,7 +8,7 @@
  */
 
 import { scanText, documentScanOptions } from "./textScan.js";
-import { isIPv6, dateYear } from "./piiPatterns.js";
+import { isIPv6, dateYear, verhoeffValid } from "./piiPatterns.js";
 import { placeState, FICTIONAL_PLACES } from "./places.js";
 
 // ---------- deterministic PRNG (mulberry32) ----------
@@ -89,14 +89,41 @@ function nhsTestNumber(rng) {
     return body + check;
   }
 }
-// NANPA sets 555-0100 to 555-0199 aside for fiction in every area code, so the area code can
-// vary freely: about 70,000 distinct fakes instead of 100.
+// NANPA sets 555-0100 to 555-0199 aside for fiction in every area code. The area code comes
+// from codes in service, so the number reads as a US number, and the format has no leading
+// "+", so a spreadsheet never mistakes it for a formula. About 25,000 distinct fakes.
+export const FAKE_PHONE_AREAS = [201, 202, 203, 205, 206, 207, 208, 209, 210, 212, 213, 214, 215, 216, 217, 218, 219, 224, 225, 228, 229, 231, 234, 239, 240, 248, 251, 252, 253, 254, 256, 260, 262, 267, 269, 270, 276, 281, 301, 302, 303, 304, 305, 307, 308, 309, 310, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 323, 325, 330, 334, 336, 337, 339, 347, 352, 360, 361, 385, 386, 401, 402, 404, 405, 406, 407, 408, 409, 410, 412, 413, 414, 415, 417, 419, 423, 424, 425, 432, 434, 435, 440, 443, 469, 470, 475, 478, 479, 480, 484, 501, 502, 503, 504, 505, 507, 508, 509, 510, 512, 513, 515, 516, 517, 518, 520, 530, 540, 541, 551, 559, 561, 562, 563, 567, 570, 571, 573, 574, 575, 580, 585, 586, 601, 602, 603, 605, 606, 607, 608, 609, 610, 612, 614, 615, 616, 617, 618, 619, 620, 623, 626, 630, 631, 636, 641, 646, 650, 651, 660, 661, 662, 678, 682, 701, 702, 703, 704, 706, 707, 708, 712, 713, 714, 715, 716, 717, 718, 719, 720, 724, 727, 731, 732, 734, 740, 754, 757, 760, 763, 765, 770, 772, 773, 774, 775, 781, 785, 786, 801, 802, 803, 804, 805, 806, 808, 810, 812, 813, 814, 815, 816, 817, 818, 828, 830, 831, 832, 843, 845, 847, 848, 850, 856, 857, 858, 859, 860, 862, 863, 864, 865, 870, 901, 903, 904, 906, 907, 908, 909, 910, 912, 913, 914, 915, 916, 917, 918, 919, 920, 925, 928, 931, 936, 937, 940, 941, 949, 951, 952, 954, 956, 970, 971, 972, 973, 978, 979, 980, 985, 989];
 const FICTITIOUS_PHONE = (rng) => {
   const n = 100 + Math.floor(rng() * 100); // 555-01xx
-  let area = 200 + Math.floor(rng() * 800);
-  if (Math.floor(area / 10) % 10 === 9) area -= 10; // a middle 9 is not a valid area code
-  if (area % 100 === 11) area -= 1;                  // N11 codes are service numbers (411, 911)
-  return `+1 ${area} 555 0${String(n).padStart(3, "0")}`;
+  const area = FAKE_PHONE_AREAS[Math.floor(rng() * FAKE_PHONE_AREAS.length)];
+  return `(${area}) 555-0${String(n).padStart(3, "0")}`;
+};
+// A birth date of an adult (born 1945 to 2004), any day of the year. Made up, not reserved:
+// it only identifies someone alongside other details, which the other treatments change.
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const fakeBirthDate = (rng) => {
+  const y = 1945 + Math.floor(rng() * 60);
+  const m = Math.floor(rng() * 12);
+  const leap = m === 1 && y % 4 === 0 ? 1 : 0;
+  const d = 1 + Math.floor(rng() * (DAYS_IN_MONTH[m] + leap));
+  return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+};
+// Aadhaar numbers for people never start with 0 or 1, so a zero-led number with a valid
+// Verhoeff check digit has the right shape and still belongs to no one.
+const fakeAadhaar = (rng) => {
+  const body = "0" + String(Math.floor(rng() * 1e10)).padStart(10, "0");
+  let check = 0;
+  while (!verhoeffValid(body + check)) check++;
+  const d = body + check;
+  return `${d.slice(0, 4)} ${d.slice(4, 8)} ${d.slice(8)}`;
+};
+// ZZ is not one of the UK's postcode areas, so a postcode-shaped value under it is no one's
+// address. ZZ99 is left out: the NHS uses it for its own pseudo-postcodes.
+const POSTCODE_LETTERS = "ABDEFGHJLNPQRSTUWXYZ";
+const fakeUkPostcode = (rng) => {
+  const district = 1 + Math.floor(rng() * 98);
+  const pick = () => POSTCODE_LETTERS[Math.floor(rng() * POSTCODE_LETTERS.length)];
+  return `ZZ${district} ${Math.floor(rng() * 10)}${pick()}${pick()}`;
 };
 
 // ---------- Per-detector synthetic swap ----------
@@ -127,7 +154,8 @@ export function synthetic(detectorId, rng) {
     case "url":  return `https://example.com/${Math.floor(rng() * 1e6).toString(36)}`;
     case "credit_card": return TEST_CARDS[Math.floor(rng() * TEST_CARDS.length)];
     case "iban": {
-      // GB82 WEST test IBAN with random tail preserving mod-97? For MVP, use published test IBAN
+      // The example numbers the SWIFT IBAN registry publishes. Widely known as examples, but
+      // their bank codes are real, so they are documentation values, not a reserved range.
       const testIbans = ["GB82WEST12345698765432", "DE89370400440532013000", "FR1420041010050500013M02606"];
       return testIbans[Math.floor(rng() * testIbans.length)];
     }
@@ -137,18 +165,16 @@ export function synthetic(detectorId, rng) {
       const s = 1 + Math.floor(rng() * 9998);
       return `000-${String(g).padStart(2, "0")}-${String(s).padStart(4, "0")}`;
     }
-    // Zero-led numbers no issuing authority uses, so a fake cannot collide with a real document.
+    // Shaped like a document number. No issuer reserves a test range for these, so the zero-led
+    // shape makes a collision unlikely but cannot rule it out; the fake-value notes say so.
     case "passport": return `X0000${String(Math.floor(rng() * 1e4)).padStart(4, "0")}`;
     case "us_dl":    return `Z000${String(Math.floor(rng() * 1e4)).padStart(4, "0")}`;
     case "nhs":      return nhsTestNumber(rng);
-    case "aadhaar":  return "0000 0000 0000";
+    case "aadhaar":  return fakeAadhaar(rng);
     // 00001-00099: the lowest ZIP in use is 00501, so nothing below it can be real.
     case "postal_us": return `000${String(10 + Math.floor(rng() * 90))}`;
-    case "postal_uk": return "TEST_POSTCODE";
-    case "dob": {
-      const y = 1980 + Math.floor(rng() * 40);
-      return `${y}-01-01`;
-    }
+    case "postal_uk": return fakeUkPostcode(rng);
+    case "dob": return fakeBirthDate(rng);
     default: return "SYNTHETIC_VALUE";
   }
 }

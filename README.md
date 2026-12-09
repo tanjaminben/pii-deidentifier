@@ -15,7 +15,7 @@ Find likely personal information in files, choose how to treat it, and download 
 ## What it does
 
 1. Add a CSV, Excel, Word, PDF, text, Markdown, or log file.
-2. Review the detected fields and text matches. Keep, redact, hash, mask, or replace values with fake data.
+2. Review the detected fields and text matches, each with how sure the rule is and what it can miss. Keep, redact, hash, mask, or replace values with fake data, tagged with how fake each one is. A preview of the first rows updates as you choose.
 3. Download the cleaned file and a JSON record of the treatments and file hashes. Batch mode returns a ZIP.
 
 Parsing and transformations happen in the browser; file contents are not uploaded. Pattern detection can miss personal information. Always inspect the result before sharing it.
@@ -43,7 +43,7 @@ The static output is `frontend/build/`, including `THIRD-PARTY-LICENSES.txt`. Th
 
 ## Limitations
 
-- **Detection:** known patterns, checksums, labels, and column shapes are clues, not a complete identification of people. Free-form organization names and text in images are outside the detectors.
+- **Detection:** known patterns, checksums, labels, and column shapes are clues, not a complete identification of people. Names inside free text (a note that mentions a colleague), free-form organization names, and text in images are outside the detectors.
 - **Word:** supported text parts are processed; comments, tracked-change metadata, author/company fields, and other listed metadata are removed. Pictures, embedded files, and charts are not read and remain in the file.
 - **PDF:** output is a new text-only PDF, or a UTF-8 text file when the PDF font cannot preserve the treated characters. Original layout, images, attachments, and metadata are not preserved. A scan without a text layer cannot be processed. Hidden source text may become visible in the new document.
 - **Spreadsheets:** only the first visible sheet is processed and included in the output; the interface names sheets left out.

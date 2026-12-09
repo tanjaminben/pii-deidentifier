@@ -57,7 +57,7 @@ test('BT-96: fake values use a fresh seed by default, retain explicit repeatabil
   const many = {...parsed,rows:Array.from({length:12},(_,i)=>[`+1 415 555 ${String(i+100).padStart(4,'0')}`])};
   assert.notDeepEqual((await applyTransformations(many,plan)).rows,(await applyTransformations(many,plan)).rows);
   const postcode = await applyTransformations({...parsed,headers:['postcode'],rows:[['SW1A 1AA']]},[{...plan[0],detectorId:'postal_uk'}]);
-  assert.equal(postcode.rows[0][0],'TEST_POSTCODE');
+  assert.match(postcode.rows[0][0],/^ZZ\d{1,2} \d[A-Z]{2}$/);
 });
 
 test('BT-96: replacing a whole Word hyperlink retains a valid reserved destination', async () => {

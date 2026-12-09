@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { TID } from "@/redactorium/constants/testIds";
+import SamplePicker from "@/redactorium/components/SamplePicker";
 
 export const ACCEPT = ".csv,.xlsx,.xls,.pdf,.docx,.txt,.md,.log";
 
@@ -38,14 +39,8 @@ export default function FileDropZone({ onFile, onSample, error = "", customRules
           >
             Choose a file
           </button>
-          <button
-            data-testid={TID.useSampleBtn}
-            className="btn-ghost-ink"
-            onClick={(e) => { e.stopPropagation(); onSample(); }}
-          >
-            Try with sample data
-          </button>
         </div>
+        <SamplePicker onSample={onSample} />
         <input
           data-testid={TID.fileInput}
           ref={inputRef}

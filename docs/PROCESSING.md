@@ -88,10 +88,25 @@ codes across runs. Hashed data about people is still personal data under the GDP
 Make less exact keeps the rough part and drops the rest: a date of birth keeps its year, a ZIP code
 its first three digits, an IP address its network, a phone number its country and area code.
 
-Swap for fakes draws from reserved or published test ranges. This does not guarantee that the complete output is anonymous. The
-same real value gets the same fake everywhere in the file (or the batch), and two different values
-never share one while the range has room. Test card numbers, test IBANs and the NHS test number come
+Swap for fakes makes a stand-in for each value. This does not guarantee that the complete output
+is anonymous. The same real value gets the same fake everywhere in the file (or the batch), and two
+different values never share one while the range has room. Test card numbers and example IBANs come
 from short published lists, so they repeat.
+
+Not every fake is equally fake. The review step tags each one, strongest first:
+
+| Tag | Kinds | Why it belongs to no one |
+| --- | --- | --- |
+| Reserved | email, phone, IP addresses, web address, MAC, NHS number | A standard or the issuing authority sets the range aside: RFC 2606 example domains, NANPA's 555-0100 to 555-0199, RFC 5737 and RFC 3849 documentation addresses, locally administered MACs, the NHS 999 test range. |
+| Test value | card number | Payment processors publish these test numbers. |
+| Never issued | SSN, US ZIP, UK postcode, Aadhaar | Shaped right but breaks an issuing rule: SSN area 000, a ZIP below 00501, the ZZ postcode area (ZZ99 is left to the NHS), an Aadhaar number starting with 0. |
+| Obviously fake | name, street, place, company, job title | Built from words like Sample, Placeholder or Exampleville. |
+| Made up | date of birth | A random adult birth date, not reserved. It identifies no one on its own. |
+| Example | IBAN | The SWIFT IBAN registry's examples. Well known, but their bank codes are real. |
+| Shape only | passport, US driver's license | No issuer reserves test numbers. The zero-led shape makes a real match unlikely, not impossible. |
+
+Fake phone numbers use an area code in service and the format (212) 555-0146, with no leading +, so
+a spreadsheet never reads them as formulas.
 
 ## The record
 
