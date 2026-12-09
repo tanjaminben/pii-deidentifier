@@ -173,6 +173,8 @@ function columnVerdict(sample, idx, header, allDetectors) {
       let scoreSum = 0;
       const examples = [];
       let headerHit = det.columnHint && (det.columnHint.test(header) || det.columnHint.test(words));
+      // Some hints mean something else beside certain words ("Last Login", "File Name").
+      if (headerHit && det.hintVeto && det.hintVeto.test(words)) headerHit = false;
       // A role word (Student, Participant) names a person column only on its own: "Student ID"
       // and "Participant Score" are fields about the person, and their values are not names.
       if (!headerHit && det.roleHint && det.roleHint.test(words) && !FIELD_WORD.test(words.replace(det.roleHint, " ")) && mostlyWords) headerHit = true;
@@ -192,16 +194,22 @@ function columnVerdict(sample, idx, header, allDetectors) {
       const boost = headerHit ? (det.columnHintBoost ?? 0.15) : 0;
       if (matchRate < 0.35 && !headerHit) continue;
       if (det.needsHint && !headerHit) continue; // a weak shape (five digits, C100000) counts only in a column named for it
+      // Some kinds need a value of the right shape: a "User ID" of numbers may still be a key to
+      // one person, so it is listed for the reader to decide, and kept by default.
+      // A plain date column ("Ship Date", "Last Login") may or may not be a birth date: without
+      // a label that says so, it is listed for the reader to decide, and kept by default.
+      const guess = !!((det.needsMatch && !hits) || (det.guessWithoutHint && !headerHit));
       // A matching header counts even when no value matches: a "phone" column in a format the
       // pattern does not know is still a phone column, and missing it costs more than a false flag.
       const avgValueScore = hits ? scoreSum / hits : 0;
-      const columnConfidence = Math.min(0.99, (avgValueScore || det.base) * (0.35 + 0.65 * matchRate) + boost);
+      const columnConfidence = guess ? 0.3 : Math.min(0.99, (avgValueScore || det.base) * (0.35 + 0.65 * matchRate) + boost);
       findings.push({
         detectorId: det.id,
         name: det.name,
         category: det.category,
         tier: det.tier,
-        citation: det.citation,
+        citation: guess ? det.guessCitation || det.citation : det.citation,
+        guess,
         hits,
         sampled: nonEmpty,
         matchRate,
@@ -219,6 +227,7 @@ function columnVerdict(sample, idx, header, allDetectors) {
 
 function defaultTransformFor(finding) {
   if (finding.isCustom) return "redact";
+  if (finding.guess) return "keep";
   switch (finding.detectorId) {
     case "email":
     case "phone":

@@ -215,3 +215,45 @@ test("Review: Account Owner and Team Member stay name columns", () => {
   assert.equal(topOf(detection, "Account Owner"), "person_name");
   assert.equal(topOf(detection, "Team Member"), "person_name");
 });
+
+// Post-deploy check of a99ea4ae (2026-12-09): over-treatment found live.
+test("Post-deploy: ZIP+4 is a ZIP, not an SSN", () => {
+  const detection = detectColumns(table(["zip"], [["94107-1234"], ["10001-0001"], ["60614-2211"]]));
+  assert.equal(topOf(detection, "zip"), "postal_us");
+  assert.deepEqual(scanText("SSN 123-45-6789 and 123456789").map((s) => s.detectorId), ["ssn", "ssn"]);
+});
+
+test("Post-deploy: login and handle columns need handle-shaped values", () => {
+  const detection = detectColumns(table(
+    ["Last Login", "Login Count", "user_id", "Handle Time", "Account Name", "Username", "Login"],
+    [["2026-12-01", "12", "10023", "3.5", "Acme", "ada_l", "grace.h"], ["2026-12-02", "7", "10024", "4.1", "Globex", "ghopper", "alan.t"]],
+  ));
+  for (const h of ["Last Login", "Login Count", "Handle Time", "Account Name"]) assert.notEqual(topOf(detection, h), "username", h);
+  // Numeric user IDs are listed but kept by default.
+  const uid = detection.find((d) => d.mode === "column" && d.header === "user_id");
+  assert.equal(uid.top?.detectorId, "username");
+  assert.equal(uid.suggested, "keep");
+  assert.equal(topOf(detection, "Username"), "username");
+  assert.equal(topOf(detection, "Login"), "username");
+});
+
+test("Post-deploy: FileName, Reach and run-together SKUs keep their values", () => {
+  const detection = detectColumns(table(
+    ["FileName", "Reach", "SKU", "NI Number", "Display Name"],
+    [["report_final.pdf", "4155550177", "AB123456C", "AB123456C", "Ada Lovelace"], ["budget-2026.xlsx", "4155550178", "QQ123456A", "QQ123456A", "Grace Hopper"]],
+  ));
+  assert.notEqual(topOf(detection, "FileName"), "person_name");
+  assert.notEqual(topOf(detection, "Reach"), "phone");
+  assert.notEqual(topOf(detection, "SKU"), "uk_nino");
+  assert.equal(topOf(detection, "NI Number"), "uk_nino");
+  assert.equal(topOf(detection, "Display Name"), "person_name");
+});
+
+test("Post-deploy: a plain date column is listed but kept; a birth date is masked", () => {
+  const detection = detectColumns(table(["Ship Date", "DOB"], [["2024-01-02", "1985-12-10"], ["2023-05-06", "1990-03-04"]]));
+  const ship = detection.find((d) => d.mode === "column" && d.header === "Ship Date");
+  const dob = detection.find((d) => d.mode === "column" && d.header === "DOB");
+  assert.equal(ship.top?.detectorId, "dob");
+  assert.equal(ship.suggested, "keep");
+  assert.equal(dob.suggested, "generalize");
+});

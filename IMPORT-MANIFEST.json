@@ -256,8 +256,8 @@
     },
     {
       "path": "frontend/src/redactorium/lib/detector.js",
-      "bytes": 11098,
-      "sha256": "f8cf947de5f57f9f9af4dee47adcdb3f295bc729870a20a222b64bbc7ed751a8"
+      "bytes": 11842,
+      "sha256": "ba59c1dbb9025182b2b317dcd8040cb91426913d7794afccc3453b035d84bcb2"
     },
     {
       "path": "frontend/src/redactorium/lib/docxHandler.js",
@@ -291,8 +291,8 @@
     },
     {
       "path": "frontend/src/redactorium/lib/piiPatterns.js",
-      "bytes": 20019,
-      "sha256": "372e63b3202de76f7cf9652429cfcd73a456603a944515ca71c041364bfffe26"
+      "bytes": 21352,
+      "sha256": "ca7812eff20e6e7eeec47725e3c2c18f800f4973aa482a5b86ad4e36d215b57e"
     },
     {
       "path": "frontend/src/redactorium/lib/places.js",
@@ -461,8 +461,8 @@
     },
     {
       "path": "frontend/tests/review-20261208.test.mjs",
-      "bytes": 13332,
-      "sha256": "1b9f639406147a2c2826ca307318896c3342d5c157de94cae4f81fbf8f05667e"
+      "bytes": 15747,
+      "sha256": "608febf2e62130aaa7a14ca9df03510b213d15acd3ed2cf261997e4cba6f6c93"
     }
   ],
   "approvedProseReview": {

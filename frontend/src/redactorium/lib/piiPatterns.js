@@ -66,7 +66,8 @@ export const aadhaarValid = (v) => {
 export const ssnValid = (v) => {
   // Format shape only; catches obviously invalid area/group/serial. Area 9XX is kept: the IRS
   // issues ITINs (and ATINs) there, and they identify a taxpayer as surely as an SSN does.
-  const m = v.match(/^(\d{3})-?(\d{2})-?(\d{4})$/);
+  // 3-2-4 with both dashes or none: 94107-1234 is a ZIP+4, not an SSN.
+  const m = v.match(/^(\d{3})-(\d{2})-(\d{4})$/) || v.match(/^(\d{3})(\d{2})(\d{4})$/);
   if (!m) return false;
   const [ , a, g, s ] = m;
   if (a === "000" || a === "666") return false;
@@ -174,7 +175,7 @@ export const DETECTORS = [
     hintOnly: (v) => /^\d+$/.test(String(v).trim()),
     // A "Contact" column holds names, emails or numbers, so the word alone does not make a phone
     // column; it only lets ten or eleven bare digits count as a phone number.
-    weakHint: /(^|[^a-z])(contact|reach)([^a-z]|$)/i,
+    weakHint: /(^|[^a-z])contact([^a-z]|$)/i,
     weakVeto: /(^|[^a-z])(id|no|code|ref|key|account|count)([^a-z]|$)/i,
     weakHintOnly: (v) => /^1?\d{10}$/.test(String(v).trim()),
   },
@@ -270,6 +271,8 @@ export const DETECTORS = [
     columnHint: /(^|[^a-z])(dob|born)([^a-z]|$)|(^|[^a-z])birth(?![\s_-]*(place|country|city|town|order|rank|name))/i,
     // A two-digit year (12/10/85) is any date at all, until the column says birth.
     hintOnly: (v) => dateYear(String(v).trim()) === null,
+    guessWithoutHint: true,
+    guessCitation: "A date, but the column name does not say birth. If it is a birth date, mask it.",
     columnHintBoost: 0.25,
   },
   {
@@ -355,6 +358,8 @@ export const DETECTORS = [
     columnHint: /((^|[^a-z])(full[_ ]?|first[_ ]?|last[_ ]?|customer[_ ]?|patient[_ ]?|employee[_ ]?|contact[_ ]?|client[_ ]?|given[_ ]?|family[_ ]?)?name([^a-z]|$)|surname|given|(^|[^a-z])(attendee|member|owner|assignee)s?([^a-z]|$))/i,
     // A role on its own ("Student", "Instructor") is a person column; with a field word
     // ("Student ID", "Teacher Rating") it is not. The detector checks the field words.
+    // camelCase splits FileName into "File Name": a thing's name is not a person's.
+    hintVeto: /(^|[^a-z])(file|product|company|account|item|project|course|host|domain|server|device|brand|category|field|column|table|sheet|tag|event|app|business|org|organi[sz]ation|store|site|place|street|city|campaign|plan)[\s_-]*name([^a-z]|$)/i,
     roleHint: /(^|[^a-z])(student|learner|pupil|instructor|teacher|trainer|tutor|trainee|participant|delegate|candidate|registrant|enrollee|person|staff)s?([^a-z]|$)/i,
     columnHintBoost: 0.35,
   },
@@ -458,6 +463,8 @@ export const DETECTORS = [
     base: 0.9,
     citation: "Two letters, six digits and A to D (HMRC)",
     test: (v) => (ninoShaped(v) ? 0.9 : 0),
+    // Run together (AB123456C) it reads like a product code; only the spaced form stands alone.
+    hintOnly: (v) => !/\s/.test(String(v).trim()),
     columnHint: /(^|[^a-z])(ni|nino|nin)([^a-z]|$)|national[-_ ]?insurance/i,
   },
   {
@@ -480,8 +487,19 @@ export const DETECTORS = [
     tier: "heuristic",
     base: 0.6,
     citation: "A single word in a column named for logins or handles. Check it.",
-    test: (v) => (/^@?[\p{L}\p{N}._'-]{2,64}$/u.test(String(v).trim()) ? 0.6 : 0),
-    columnHint: /(user[-_ ]?name|(^|[^a-z])(login|handle|screen[-_ ]?name|user[-_ ]?id|account[-_ ]?name|nick(name)?)([^a-z]|$))/i,
+    // A handle has letters: a date, a count or a numeric ID under "Login" is not one.
+    test: (v) => {
+      const s = String(v).trim();
+      if (!/^@?[\p{L}\p{N}._'-]{2,64}$/u.test(s) || !/\p{L}/u.test(s)) return 0;
+      if (dateYear(s) !== null) return 0;
+      return 0.6;
+    },
+    columnHint: /(user[-_ ]?name|(^|[^a-z])(login|handle|screen[-_ ]?name|user[-_ ]?id|nick(name)?)([^a-z]|$))/i,
+    // "Last Login", "Login Count" and "Handle Time" are about the account, not its name.
+    hintVeto: /(^|[^a-z])(time|date|count|duration|attempts?|last|first|rate|status|at)([^a-z]|$)/i,
+    // The column name alone is not enough: a "User ID" of numbers is listed, kept by default.
+    needsMatch: true,
+    guessCitation: "Named for logins, but the values are numbers. A user ID can still link rows to one person. Check it.",
     columnHintBoost: 0.4,
     needsHint: true,
   },
