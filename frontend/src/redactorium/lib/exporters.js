@@ -150,7 +150,7 @@ export function buildLogJSON({ inputFile, format, columnPlan, stats, detectionRe
   const renamed = new Set(columnPlan.filter((p) => p.mode === "header" && p.transform !== "keep").map((p) => p.index));
   const nameOf = (index, header) => (renamed.has(index) ? renamedHeader(index) : header);
   const log = {
-    tool: "Redactorium",
+    tool: "PII Redactorium",
     version: "0.2.0",
     profile: "pattern-based (no AI model, no network)",
     run: {

@@ -35,8 +35,8 @@ function thirdPartyLicenses() {
         const text = file ? readFileSync(join(dir, file), "utf8").replace(/\r\n/g, "\n").trim() : "(The package ships no license file; its package.json declares the license above.)";
         return `${"=".repeat(72)}\n${name}${pkg.version ? ` ${pkg.version}` : ""} — ${declared}\n${"-".repeat(72)}\n${text}\n`;
       });
-      const head = "Redactorium bundles the third-party packages below. Each is listed with its version,\n"
-        + "its declared license, and the license text it ships with. Redactorium itself is MIT\n"
+      const head = "PII Redactorium bundles the third-party packages below. Each is listed with its version,\n"
+        + "its declared license, and the license text it ships with. PII Redactorium itself is MIT\n"
         + "(see LICENSE in the source folder); its fonts are under the SIL Open Font License (fonts/OFL.txt).\n\n";
       this.emitFile({ type: "asset", fileName: "THIRD-PARTY-LICENSES.txt", source: head + blocks.join("\n") });
     },

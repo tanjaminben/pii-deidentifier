@@ -183,5 +183,5 @@ export async function parseFile(file) {
   if (ext === "docx") return parseDOCX(file);
   if (ext === "pdf") return parsePDF(file);
   if (ext === "txt" || ext === "md" || ext === "log") return parseTXT(file, ext);
-  throw new Error(`Redactorium can't read .${ext || "(no extension)"} files. Try CSV, Excel, Word, PDF, or a text or log file.`);
+  throw new Error(`PII Redactorium can't read .${ext || "(no extension)"} files. Try CSV, Excel, Word, PDF, or a text or log file.`);
 }
