@@ -495,8 +495,9 @@ export const DETECTORS = [
     columnHint: /(user[-_ ]?name|(^|[^a-z])(login|handle|screen[-_ ]?name|user[-_ ]?id|nick(name)?)([^a-z]|$))/i,
     // "Last Login", "Login Count" and "Handle Time" are about the account, not its name.
     hintVeto: /(^|[^a-z])(time|date|count|duration|attempts?|last|first|rate|status|at)([^a-z]|$)/i,
-    // The column name alone is not enough: "user_id" full of numbers holds IDs.
+    // The column name alone is not enough: a "User ID" of numbers is listed, kept by default.
     needsMatch: true,
+    guessCitation: "Named for logins, but the values are numbers. A user ID can still link rows to one person. Check it.",
     columnHintBoost: 0.4,
     needsHint: true,
   },

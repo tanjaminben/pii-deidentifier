@@ -228,7 +228,11 @@ test("Post-deploy: login and handle columns need handle-shaped values", () => {
     ["Last Login", "Login Count", "user_id", "Handle Time", "Account Name", "Username", "Login"],
     [["2026-12-01", "12", "10023", "3.5", "Acme", "ada_l", "grace.h"], ["2026-12-02", "7", "10024", "4.1", "Globex", "ghopper", "alan.t"]],
   ));
-  for (const h of ["Last Login", "Login Count", "user_id", "Handle Time", "Account Name"]) assert.notEqual(topOf(detection, h), "username", h);
+  for (const h of ["Last Login", "Login Count", "Handle Time", "Account Name"]) assert.notEqual(topOf(detection, h), "username", h);
+  // Numeric user IDs are listed but kept by default.
+  const uid = detection.find((d) => d.mode === "column" && d.header === "user_id");
+  assert.equal(uid.top?.detectorId, "username");
+  assert.equal(uid.suggested, "keep");
   assert.equal(topOf(detection, "Username"), "username");
   assert.equal(topOf(detection, "Login"), "username");
 });

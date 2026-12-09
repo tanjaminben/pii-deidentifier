@@ -193,18 +193,21 @@ function columnVerdict(sample, idx, header, allDetectors) {
       const matchRate = hits / nonEmpty;
       const boost = headerHit ? (det.columnHintBoost ?? 0.15) : 0;
       if (matchRate < 0.35 && !headerHit) continue;
-      if (det.needsHint && !headerHit) continue;
-      if (det.needsMatch && !hits) continue; // a weak shape (five digits, C100000) counts only in a column named for it
+      if (det.needsHint && !headerHit) continue; // a weak shape (five digits, C100000) counts only in a column named for it
+      // Some kinds need a value of the right shape: a "User ID" of numbers may still be a key to
+      // one person, so it is listed for the reader to decide, and kept by default.
+      const guess = !!(det.needsMatch && !hits);
       // A matching header counts even when no value matches: a "phone" column in a format the
       // pattern does not know is still a phone column, and missing it costs more than a false flag.
       const avgValueScore = hits ? scoreSum / hits : 0;
-      const columnConfidence = Math.min(0.99, (avgValueScore || det.base) * (0.35 + 0.65 * matchRate) + boost);
+      const columnConfidence = guess ? 0.3 : Math.min(0.99, (avgValueScore || det.base) * (0.35 + 0.65 * matchRate) + boost);
       findings.push({
         detectorId: det.id,
         name: det.name,
         category: det.category,
         tier: det.tier,
-        citation: det.citation,
+        citation: guess ? det.guessCitation || det.citation : det.citation,
+        guess,
         hits,
         sampled: nonEmpty,
         matchRate,
@@ -222,6 +225,7 @@ function columnVerdict(sample, idx, header, allDetectors) {
 
 function defaultTransformFor(finding) {
   if (finding.isCustom) return "redact";
+  if (finding.guess) return "keep";
   switch (finding.detectorId) {
     case "email":
     case "phone":
