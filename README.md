@@ -1,4 +1,4 @@
-# PII De-identifier
+# PII Redactorium
 
 Find likely personal information in files, choose how to treat it, and download a cleaned copy with a record of the changes.
 

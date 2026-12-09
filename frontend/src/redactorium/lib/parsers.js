@@ -163,7 +163,7 @@ export async function parsePDF(file) {
     for (const line of pdfTextLines(content.items)) lines.push(line);
   }
   if (!lines.some((l) => l.trim())) {
-    throw new Error("PII De-identifier could not find readable text in this PDF. It may be a scan.");
+    throw new Error("PII Redactorium could not find readable text in this PDF. It may be a scan.");
   }
   return {
     kind: "text",
