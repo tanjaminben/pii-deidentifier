@@ -198,7 +198,11 @@ function columnVerdict(sample, idx, header, allDetectors) {
       // one person, so it is listed for the reader to decide, and kept by default.
       // A plain date column ("Ship Date", "Last Login") may or may not be a birth date: without
       // a label that says so, it is listed for the reader to decide, and kept by default.
-      const guess = !!((det.needsMatch && !hits) || (det.guessWithoutHint && !headerHit));
+      // Values that only look like the kind under a header that names something else ("Staff
+      // Type" of "Full Time", a "Reach" of ten digits) are listed and kept by default.
+      const guess = !!((det.needsMatch && !hits) || (det.guessWithoutHint && !headerHit) ||
+        (!headerHit && det.fieldWordGuess && FIELD_WORD.test(words)) ||
+        (!headerHit && det.guessIfHeader && det.guessIfHeader.test(words)));
       // A matching header counts even when no value matches: a "phone" column in a format the
       // pattern does not know is still a phone column, and missing it costs more than a false flag.
       const avgValueScore = hits ? scoreSum / hits : 0;

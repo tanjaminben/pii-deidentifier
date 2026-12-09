@@ -360,6 +360,9 @@ export const DETECTORS = [
     // ("Student ID", "Teacher Rating") it is not. The detector checks the field words.
     // camelCase splits FileName into "File Name": a thing's name is not a person's.
     hintVeto: /(^|[^a-z])(file|product|company|account|item|project|course|host|domain|server|device|brand|category|field|column|table|sheet|tag|event|app|business|org|organi[sz]ation|store|site|place|street|city|campaign|plan)[\s_-]*name([^a-z]|$)/i,
+    // Two capitalized words under "Staff Type" or "Trainer Notes" are listed, kept by default.
+    fieldWordGuess: true,
+    guessCitation: "Looks like names, but the column name says type, status or notes. Check it.",
     roleHint: /(^|[^a-z])(student|learner|pupil|instructor|teacher|trainer|tutor|trainee|participant|delegate|candidate|registrant|enrollee|person|staff)s?([^a-z]|$)/i,
     columnHintBoost: 0.35,
   },
@@ -421,6 +424,9 @@ export const DETECTORS = [
       return check === parseInt(s[9], 10) ? 0.96 : 0;
     },
     columnHint: /(nhs)/i,
+    // A count or metric column can pass the check digit by chance.
+    guessIfHeader: /(^|[^a-z])(reach|impressions?|views?|clicks?|visits?|count|total|sum|revenue|sales|population|followers?|subscribers?|amount|value|qty|quantity|budget|spend)s?([^a-z]|$)/i,
+    guessCitation: "Passes the NHS check digit, but the column name suggests a number of something. Check it.",
   },
   {
     id: "aadhaar",
