@@ -8,7 +8,7 @@ Find likely personal information in files, choose how to treat it, and download 
 <a href="https://ko-fi.com/itsbent"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/buttons/kofi-static.svg"><img src="docs/images/buttons/kofi.svg" height="50" alt="Throw money at me"></picture></a>&nbsp; 
 </p>
 
-[![pii-deidentifier illustrated repository banner.](docs/images/banner.png)](docs/images/banner.png)
+[![pii-redactorium illustrated repository banner.](docs/images/banner.png)](docs/images/banner.png)
 
 *[Open at ben-tan.com](https://ben-tan.com/tools/pii-deidentifier/).*
 

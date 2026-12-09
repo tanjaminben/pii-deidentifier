@@ -226,8 +226,8 @@
     },
     {
       "path": "frontend/src/redactorium/components/Footer.jsx",
-      "bytes": 509,
-      "sha256": "d4c22ceb8dc8b44d3eb293d2e42845011abd1eafc20234041ebc92666cee57b6"
+      "bytes": 508,
+      "sha256": "36d1e473bc88017bef897014672bd517e34c4cf106636529c4822abb404cc5aa"
     },
     {
       "path": "frontend/src/redactorium/components/Masthead.jsx",
@@ -411,8 +411,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 3751,
-      "sha256": "6bcf7f63b5e44e59ace4ae7892620b50da6c56127bb7601c9086233d595993c8"
+      "bytes": 3750,
+      "sha256": "16480db1331d7ce9665d809fa28e85bc1e9595f9dced333256f23245981c0dbb"
     },
     {
       "path": "scripts/verify-source.mjs",
