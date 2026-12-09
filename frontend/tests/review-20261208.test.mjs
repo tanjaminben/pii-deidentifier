@@ -23,8 +23,9 @@ test("H1: personal data in the header row is found, renamed, and kept out of the
   const detection = detectColumns(parsed);
   const heads = detection.filter((d) => d.mode === "header");
   assert.deepEqual(heads.map((d) => d.index), [1, 2, 3], "the three people, not Week or Start Date");
-  assert.ok(heads.every((d) => d.suggested === "redact"));
-  const plan = planFrom(detection);
+  // An email or phone in the name defaults to a number; a bare name is a guess the reader confirms.
+  assert.deepEqual(heads.map((d) => d.suggested), ["keep", "redact", "redact"]);
+  const plan = planFrom(detection, { "head:1": "redact" });
   const applied = await applyTransformations(parsed, plan, { seed: "t" });
   assert.deepEqual(applied.headers, ["Week", "column_2", "column_3", "column_4", "Start Date"]);
   const log = buildLogJSON({
@@ -168,4 +169,43 @@ test("held item: names after a title or a hand-off phrase are found in free text
   assert.deepEqual(names("Referred by Dr Jenner."), ["Jenner"]);
   assert.deepEqual(names("Ms. Ada Lovelace called"), ["Ada Lovelace"]);
   assert.deepEqual(names("Reports to The Board"), []);
+});
+
+// Pre-merge review of the fix pass (2026-12-09): the new hints must not mangle ordinary columns.
+test("Review: role words name a person column only on their own", () => {
+  const detection = detectColumns(table(
+    ["Student ID", "Participant Score", "StudentID", "Instructor Status", "Person Hours", "Teacher Rating", "Student", "Trainee"],
+    [["10023", "87", "10023", "Active", "12", "4", "ada lovelace", "10023"], ["10024", "91", "10024", "Inactive", "8", "5", "grace hopper", "10024"]],
+  ));
+  for (const h of ["Student ID", "Participant Score", "StudentID", "Instructor Status", "Person Hours", "Teacher Rating", "Trainee"]) {
+    assert.notEqual(topOf(detection, h), "person_name", h);
+  }
+  assert.equal(topOf(detection, "Student"), "person_name");
+});
+
+test("Review: business headers are not renamed by default", () => {
+  const headers = ["Ship Mode", "Order Priority", "Payment Method", "Ship Via", "Fiscal Quarter", "Line Item", "Gross Margin", "Market Share", "Shelf Life", "Profit Margin"];
+  const detection = detectColumns(table(headers, [headers.map(() => "x")]));
+  assert.ok(detection.filter((d) => d.mode === "header").every((d) => d.suggested === "keep"));
+});
+
+test("Review: Contact ID is not a phone, BirthPlace and Rebirth Count are not birth dates", () => {
+  const detection = detectColumns(table(
+    ["Contact ID", "Contact", "BirthPlace", "Rebirth Count", "DateOfBirth", "Birthdate"],
+    [["4155550177", "4155550177", "London", "3", "1985-12-10", "1985-12-10"], ["4155550178", "4155550178", "Paris", "4", "1990-03-04", "1990-03-04"]],
+  ));
+  assert.notEqual(topOf(detection, "Contact ID"), "phone");
+  assert.equal(topOf(detection, "Contact"), "phone");
+  assert.notEqual(topOf(detection, "BirthPlace"), "dob");
+  assert.notEqual(topOf(detection, "Rebirth Count"), "dob");
+  assert.equal(topOf(detection, "DateOfBirth"), "dob");
+  assert.equal(topOf(detection, "Birthdate"), "dob");
+});
+
+test("Review: a flagged column name never reaches a saved preset", async () => {
+  const { makePresetFromPlan } = await import("../src/redactorium/lib/presets.js");
+  const parsed = table(["Ada Lovelace", "Email"], [["x", "a@example.com"]]);
+  const detection = detectColumns(parsed);
+  const preset = makePresetFromPlan("p", planFrom(detection), detection);
+  assert.ok(!JSON.stringify(preset).includes("Lovelace"));
 });

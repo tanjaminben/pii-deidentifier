@@ -36,14 +36,16 @@ export function detectColumns(parsed, opts = {}) {
   const out = [];
 
   // A header row can hold personal data too (a sign-up sheet with one column per person).
-  // Each header that does gets its own finding, first, defaulting to a numbered name.
+  // Each header that does gets its own finding, first. A matched pattern (an email, a phone)
+  // defaults to a numbered name; two capitalized words are only a guess ("Ship Mode" reads the
+  // same as "Ada Lovelace"), so that row is shown for the reader to decide and kept by default.
   if (!isDocument && !parsed.meta?.headerless) {
     headers.forEach((header, idx) => {
       const top = headerFinding(header, extra, byId);
       if (!top) return;
       out.push({
         key: `head:${idx}`, mode: "header", index: idx, header, sampled: 1,
-        containsPII: true, top, findings: [top], suggested: "redact",
+        containsPII: true, top, findings: [top], suggested: top.guess ? "keep" : "redact",
       });
     });
   }
@@ -125,9 +127,11 @@ function headerFinding(header, extra, byId) {
   const spans = scanText(text, { extra });
   let detectorId = spans[0]?.detectorId || null;
   let score = spans[0]?.score || 0;
+  let guess = false;
   if (!detectorId && looksLikeName(text) && !FIELD_WORD.test(headerWords(text))) {
     detectorId = "person_name";
-    score = 0.55;
+    score = 0.3;
+    guess = true;
   }
   if (!detectorId) return null;
   const det = byId.get(detectorId) || {};
@@ -136,7 +140,10 @@ function headerFinding(header, extra, byId) {
     name: det.name || detectorId,
     category: det.category || "custom",
     tier: det.tier || "heuristic",
-    citation: "Personal data in the column name itself. Renaming it to a number removes it.",
+    citation: guess
+      ? "The column name reads like a name. If it is a person, rename it to a number."
+      : "Personal data in the column name itself. Renaming it to a number removes it.",
+    guess,
     confidence: score,
     matchRate: 1,
     hits: Math.max(1, spans.length),
@@ -158,13 +165,19 @@ function columnVerdict(sample, idx, header, allDetectors) {
   const nonEmpty = values.length;
   const findings = [];
   const words = headerWords(header);
+  // A "Student" column of numbers or codes (S-10023) holds IDs, not names.
+  const mostlyWords = values.filter((v) => /\p{L}{2,}/u.test(v)).length * 2 > nonEmpty;
   if (nonEmpty) {
     for (const det of allDetectors) {
       let hits = 0;
       let scoreSum = 0;
       const examples = [];
-      const headerHit = det.columnHint && (det.columnHint.test(header) || det.columnHint.test(words));
-      const weakHit = !headerHit && det.weakHint && det.weakHint.test(words);
+      let headerHit = det.columnHint && (det.columnHint.test(header) || det.columnHint.test(words));
+      // A role word (Student, Participant) names a person column only on its own: "Student ID"
+      // and "Participant Score" are fields about the person, and their values are not names.
+      if (!headerHit && det.roleHint && det.roleHint.test(words) && !FIELD_WORD.test(words.replace(det.roleHint, " ")) && mostlyWords) headerHit = true;
+      // "Contact" lets bare digits count as a phone, but not in "Contact ID" or "Contact No".
+      const weakHit = !headerHit && det.weakHint && det.weakHint.test(words) && !(det.weakVeto && det.weakVeto.test(words));
       for (const v of values) {
         const s = det.test(v);
         if (s > 0) {

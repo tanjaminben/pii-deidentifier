@@ -23,6 +23,9 @@ export function makePresetFromPlan(name, columnPlan, detection) {
   const byHeader = {};
   const byDetector = {};
   const byText = {};
+  // A column whose name was flagged as personal data keeps its rule by kind only: its name
+  // never reaches localStorage, not even through the column's own row.
+  const flaggedNames = new Set(columnPlan.filter((p) => p.mode === "header").map((p) => p.header));
   columnPlan.forEach((p, i) => {
     const detId = detection?.[i]?.top?.detectorId;
     if (p.mode === "text") {
@@ -32,7 +35,7 @@ export function makePresetFromPlan(name, columnPlan, detection) {
     // A column name that is itself personal data is never saved.
     if (p.mode === "header") return;
     // A generated name (a file with no header row) says nothing about the next file.
-    if (p.header && !/^column_\d+$/.test(p.header)) byHeader[p.header.toLowerCase()] = p.transform;
+    if (p.header && !/^column_\d+$/.test(p.header) && !flaggedNames.has(p.header)) byHeader[p.header.toLowerCase()] = p.transform;
     if (detId) byDetector[detId] = p.transform;
   });
   return {

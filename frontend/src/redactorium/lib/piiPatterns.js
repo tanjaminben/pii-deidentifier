@@ -175,6 +175,7 @@ export const DETECTORS = [
     // A "Contact" column holds names, emails or numbers, so the word alone does not make a phone
     // column; it only lets ten or eleven bare digits count as a phone number.
     weakHint: /(^|[^a-z])(contact|reach)([^a-z]|$)/i,
+    weakVeto: /(^|[^a-z])(id|no|code|ref|key|account|count)([^a-z]|$)/i,
     weakHintOnly: (v) => /^1?\d{10}$/.test(String(v).trim()),
   },
   {
@@ -265,7 +266,8 @@ export const DETECTORS = [
       return 0.65; // heuristic — could be any date
     },
     // Birthdate, DateOfBirth and Birth_Year all say birth; "born" and DOB must stand alone.
-    columnHint: /(^|[^a-z])(dob|born)([^a-z]|$)|birth/i,
+    // "BirthPlace" is a place and "Rebirth Count" is not a birth.
+    columnHint: /(^|[^a-z])(dob|born)([^a-z]|$)|(^|[^a-z])birth(?![\s_-]*(place|country|city|town|order|rank|name))/i,
     // A two-digit year (12/10/85) is any date at all, until the column says birth.
     hintOnly: (v) => dateYear(String(v).trim()) === null,
     columnHintBoost: 0.25,
@@ -350,7 +352,10 @@ export const DETECTORS = [
       if (!new RegExp(`^${word}(?:,? ${word}){1,3}$`, "u").test(s)) return 0;
       return 0.55;
     },
-    columnHint: /((^|[^a-z])(full[_ ]?|first[_ ]?|last[_ ]?|customer[_ ]?|patient[_ ]?|employee[_ ]?|contact[_ ]?|client[_ ]?|given[_ ]?|family[_ ]?)?name([^a-z]|$)|surname|given|(^|[^a-z])(attendee|member|owner|assignee|student|learner|pupil|instructor|teacher|trainer|tutor|trainee|participant|delegate|candidate|registrant|enrollee|person|staff)s?([^a-z]|$))/i,
+    columnHint: /((^|[^a-z])(full[_ ]?|first[_ ]?|last[_ ]?|customer[_ ]?|patient[_ ]?|employee[_ ]?|contact[_ ]?|client[_ ]?|given[_ ]?|family[_ ]?)?name([^a-z]|$)|surname|given)/i,
+    // A role on its own ("Student", "Instructor") is a person column; with a field word
+    // ("Student ID", "Teacher Rating") it is not. The detector checks the field words.
+    roleHint: /(^|[^a-z])(attendee|member|owner|assignee|student|learner|pupil|instructor|teacher|trainer|tutor|trainee|participant|delegate|candidate|registrant|enrollee|person|staff)s?([^a-z]|$)/i,
     columnHintBoost: 0.35,
   },
   {
