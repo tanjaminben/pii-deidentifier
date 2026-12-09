@@ -291,8 +291,8 @@
     },
     {
       "path": "frontend/src/redactorium/lib/piiPatterns.js",
-      "bytes": 19995,
-      "sha256": "76d77bffe4b29f24a51367fb3ca1ffd72b2d287c868436c03395726bf8b7fc9b"
+      "bytes": 20019,
+      "sha256": "372e63b3202de76f7cf9652429cfcd73a456603a944515ca71c041364bfffe26"
     },
     {
       "path": "frontend/src/redactorium/lib/places.js",
@@ -461,8 +461,8 @@
     },
     {
       "path": "frontend/tests/review-20261208.test.mjs",
-      "bytes": 12995,
-      "sha256": "98e1d6f9303088c06fed238f9c5712f974012fe1ff7b5966608fc5d355a34128"
+      "bytes": 13332,
+      "sha256": "1b9f639406147a2c2826ca307318896c3342d5c157de94cae4f81fbf8f05667e"
     }
   ],
   "approvedProseReview": {
