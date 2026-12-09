@@ -248,3 +248,12 @@ test("Post-deploy: FileName, Reach and run-together SKUs keep their values", () 
   assert.equal(topOf(detection, "NI Number"), "uk_nino");
   assert.equal(topOf(detection, "Display Name"), "person_name");
 });
+
+test("Post-deploy: a plain date column is listed but kept; a birth date is masked", () => {
+  const detection = detectColumns(table(["Ship Date", "DOB"], [["2024-01-02", "1985-12-10"], ["2023-05-06", "1990-03-04"]]));
+  const ship = detection.find((d) => d.mode === "column" && d.header === "Ship Date");
+  const dob = detection.find((d) => d.mode === "column" && d.header === "DOB");
+  assert.equal(ship.top?.detectorId, "dob");
+  assert.equal(ship.suggested, "keep");
+  assert.equal(dob.suggested, "generalize");
+});

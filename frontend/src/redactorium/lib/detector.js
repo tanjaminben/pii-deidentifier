@@ -196,7 +196,9 @@ function columnVerdict(sample, idx, header, allDetectors) {
       if (det.needsHint && !headerHit) continue; // a weak shape (five digits, C100000) counts only in a column named for it
       // Some kinds need a value of the right shape: a "User ID" of numbers may still be a key to
       // one person, so it is listed for the reader to decide, and kept by default.
-      const guess = !!(det.needsMatch && !hits);
+      // A plain date column ("Ship Date", "Last Login") may or may not be a birth date: without
+      // a label that says so, it is listed for the reader to decide, and kept by default.
+      const guess = !!((det.needsMatch && !hits) || (det.guessWithoutHint && !headerHit));
       // A matching header counts even when no value matches: a "phone" column in a format the
       // pattern does not know is still a phone column, and missing it costs more than a false flag.
       const avgValueScore = hits ? scoreSum / hits : 0;

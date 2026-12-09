@@ -271,6 +271,8 @@ export const DETECTORS = [
     columnHint: /(^|[^a-z])(dob|born)([^a-z]|$)|(^|[^a-z])birth(?![\s_-]*(place|country|city|town|order|rank|name))/i,
     // A two-digit year (12/10/85) is any date at all, until the column says birth.
     hintOnly: (v) => dateYear(String(v).trim()) === null,
+    guessWithoutHint: true,
+    guessCitation: "A date, but the column name does not say birth. If it is a birth date, mask it.",
     columnHintBoost: 0.25,
   },
   {
