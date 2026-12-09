@@ -41,6 +41,7 @@ export function fileNotice(parsed) {
     if (c.propertiesCleared.length) dropped.push("the author and company details");
     if (c.dataPartsRemoved || c.documentVariables) dropped.push("hidden data fields");
     if (dropped.length) notes.push(`The clean copy also drops ${list(dropped)}.`);
+    if (c.hiddenText) notes.push("It has hidden text. It is treated like the rest, but you can't see it in Word to check it, and names in it are found only after a label like Name:.");
     if (c.unread && c.unread.length) notes.push(`Redactorium can't read inside ${list(c.unread)}, so they stay in the clean copy as they are.`);
   }
   return notes.length ? notes.join(" ") : null;

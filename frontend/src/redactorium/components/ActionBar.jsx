@@ -40,7 +40,8 @@ export default function ActionBar({ onApply, canApply, applying, salt, setSalt, 
               autoComplete="off"
               spellCheck={false}
             />
-            <span className="red-adv-help">Empty: a new random key each run, so the codes can't be traced back. The same key gives the same codes in every file.</span>
+            <button type="button" className="text-action self-start" onClick={() => setSalt(Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join(""))}>Make a strong key</button>
+            <span className="red-adv-help">Empty: a new random key each run, so the codes can't be traced back. The same key gives the same codes in every file, and anyone who has it can rebuild the code for a short value like an SSN or a phone number by trying them all. Use a long random key and keep it private.</span>
           </div>
           <div className="flex flex-col">
             <label className="field-label mb-1" htmlFor="red-seed">Fake-value seed</label>

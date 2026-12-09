@@ -16,7 +16,8 @@ function FakeTag({ row, plan }) {
   const level = plan.transform === "synthetic" && row.top ? levelFor(row.top.detectorId) : null;
   if (!level) return null;
   const info = infoFor(row.top.detectorId);
-  return <span className={`red-fake-tag red-fake-${level.id}`} title={`${level.what} ${info.fake}`}>{level.label}</span>;
+  // Focusable, so keyboard and screen-reader users reach what the hover text says.
+  return <span className={`red-fake-tag red-fake-${level.id}`} tabIndex={0} title={`${level.what} ${info.fake}`} aria-label={`${level.label}: ${level.what} ${info.fake}`}>{level.label}</span>;
 }
 
 export const TRANSFORM_OPTIONS = [
@@ -32,12 +33,20 @@ export const TRANSFORM_OPTIONS = [
 export const canFake = (top) => !!top && !String(top.detectorId).startsWith("custom:");
 
 // What the row is about, for the select's accessible name ("Treatment for email").
-const subject = (row) => (row.mode === "text" && row.top ? `${row.top.name} in ${row.header}` : row.header || "unnamed column");
+const subject = (row) => (row.mode === "text" && row.top ? `${row.top.name} in ${row.header}`
+  : row.mode === "header" ? `the column name ${row.header}` : row.header || "unnamed column");
+
+// A column name holding personal data is kept or renamed; nothing else applies to it.
+const HEADER_OPTIONS = [{ v: "keep", label: "Keep the name" }, { v: "redact", label: "Rename to a number" }];
+
+// A column with nothing found still needs a look: pattern matching misses whole kinds.
+export const NOTHING_FOUND = "Nothing matched. Check it yourself";
 
 // A row found inside text says, on its own line, how many matches its treatment will change.
 export const detectedLabel = (row) => {
   const t = row.top;
   const name = `${t.name}${t.isCustom ? " (custom rule)" : ""}`;
+  if (row.mode === "header") return <>{name}<span className="red-count">in the column name</span></>;
   if (row.mode !== "text") return name;
   return (
     <>
@@ -56,7 +65,7 @@ function TransformSelect({ testId, row, plan, onChange }) {
         aria-label={`Treatment for ${subject(row)}`}
         onChange={(e) => onChange({ ...plan, transform: e.target.value })}
       >
-        {TRANSFORM_OPTIONS.filter((o) => o.v !== "synthetic" || canFake(row.top)).map((o) => (
+        {(row.mode === "header" ? HEADER_OPTIONS : TRANSFORM_OPTIONS.filter((o) => o.v !== "synthetic" || canFake(row.top))).map((o) => (
           <option key={o.v} value={o.v}>{o.label}</option>
         ))}
       </select>
@@ -92,7 +101,7 @@ export default function FindingsTable({ detection, columnPlan, onPlanChange, idP
                   <>
                     <span data-testid={idPrefix ? undefined : TID.detectorBadge(i)}>{detectedLabel(row)}</span> <span className="red-card-citation" title={missesFor(t)}>{t.citation}</span>
                   </>
-                ) : "—"}
+                ) : <span className="red-muted">{NOTHING_FOUND}</span>}
               </p>
               <TransformSelect testId={sel(i)} row={row} plan={columnPlan[i]} onChange={(np) => onPlanChange(i, np)} />
             </div>
@@ -121,7 +130,7 @@ export default function FindingsTable({ detection, columnPlan, onPlanChange, idP
                     <td>
                       {t ? (
                         <span data-testid={idPrefix ? undefined : TID.detectorBadge(i)}>{detectedLabel(row)}</span>
-                      ) : <span className="red-muted">—</span>}
+                      ) : <span className="red-muted">{NOTHING_FOUND}</span>}
                     </td>
                     <td>
                       {t ? (

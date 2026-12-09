@@ -1,5 +1,12 @@
 import { DETECTORS } from "./piiPatterns.js";
-import { summarizeSpans, documentScanOptions } from "./textScan.js";
+import { summarizeSpans, documentScanOptions, scanText, looksLikeName } from "./textScan.js";
+
+// "StudentName", "dateOfBirth" and "first_name" read as words, so the column hints see
+// Student Name, date Of Birth and first name.
+export const headerWords = (header) => String(header ?? "")
+  .replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, "$1 $2")
+  .replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, "$1 $2")
+  .replace(/[_.]+/g, " ");
 
 /**
  * detectColumns
@@ -27,6 +34,19 @@ export function detectColumns(parsed, opts = {}) {
   const scanOptions = documentScanOptions(parsed, extra);
   const byId = new Map(allDetectors.map((d) => [d.id, d]));
   const out = [];
+
+  // A header row can hold personal data too (a sign-up sheet with one column per person).
+  // Each header that does gets its own finding, first, defaulting to a numbered name.
+  if (!isDocument && !parsed.meta?.headerless) {
+    headers.forEach((header, idx) => {
+      const top = headerFinding(header, extra, byId);
+      if (!top) return;
+      out.push({
+        key: `head:${idx}`, mode: "header", index: idx, header, sampled: 1,
+        containsPII: true, top, findings: [top], suggested: "redact",
+      });
+    });
+  }
 
   headers.forEach((header, idx) => {
     const column = isDocument ? null : columnVerdict(sample, idx, header, allDetectors);
@@ -96,6 +116,38 @@ export function detectColumns(parsed, opts = {}) {
   return out;
 }
 
+// Field words that make a header a label, not a person ("Start Date", "Course Title").
+const FIELD_WORD = /\b(?:date|time|day|week|month|year|id|no|number|code|total|count|sum|status|type|kind|amount|score|grade|mark|result|value|price|cost|fee|qty|quantity|category|group|team|site|region|country|state|zip|postcode|city|town|address|street|email|phone|mobile|notes?|comments?|course|class|session|module|lesson|level|unit|section|description|location|source|channel|reason|rating|first|last|full|middle|given|family|title|name|names|role|start|end|due|created|updated|modified|owner|account|user|login|key|ref|reference|version|language|currency|percent|rate|hours?|minutes?|duration|attendance|present|absent|pass|fail|total|average|min|max|yes|no)\b/i;
+
+function headerFinding(header, extra, byId) {
+  const text = String(header ?? "").trim();
+  if (!text) return null;
+  const spans = scanText(text, { extra });
+  let detectorId = spans[0]?.detectorId || null;
+  let score = spans[0]?.score || 0;
+  if (!detectorId && looksLikeName(text) && !FIELD_WORD.test(headerWords(text))) {
+    detectorId = "person_name";
+    score = 0.55;
+  }
+  if (!detectorId) return null;
+  const det = byId.get(detectorId) || {};
+  return {
+    detectorId,
+    name: det.name || detectorId,
+    category: det.category || "custom",
+    tier: det.tier || "heuristic",
+    citation: "Personal data in the column name itself. Renaming it to a number removes it.",
+    confidence: score,
+    matchRate: 1,
+    hits: Math.max(1, spans.length),
+    matches: Math.max(1, spans.length),
+    sampled: 1,
+    headerHit: false,
+    examples: [],
+    isCustom: !!det._custom,
+  };
+}
+
 // The whole-cell pass: what share of the column's cells match each detector outright.
 function columnVerdict(sample, idx, header, allDetectors) {
   const values = [];
@@ -105,18 +157,20 @@ function columnVerdict(sample, idx, header, allDetectors) {
   }
   const nonEmpty = values.length;
   const findings = [];
+  const words = headerWords(header);
   if (nonEmpty) {
     for (const det of allDetectors) {
       let hits = 0;
       let scoreSum = 0;
       const examples = [];
-      const headerHit = det.columnHint && det.columnHint.test(header);
+      const headerHit = det.columnHint && (det.columnHint.test(header) || det.columnHint.test(words));
+      const weakHit = !headerHit && det.weakHint && det.weakHint.test(words);
       for (const v of values) {
         const s = det.test(v);
         if (s > 0) {
           // Some shapes count only in a column named for them: a bare run of digits is a phone
           // number in a phone column and an order or customer number anywhere else.
-          if (!headerHit && det.hintOnly && det.hintOnly(v)) continue;
+          if (!headerHit && det.hintOnly && det.hintOnly(v) && !(weakHit && det.weakHintOnly?.(v))) continue;
           hits++; scoreSum += s;
           if (examples.length < 3) examples.push(v);
         }
@@ -166,7 +220,12 @@ function defaultTransformFor(finding) {
     case "us_dl":
     case "nhs":
     case "aadhaar":
+    case "uk_nino":
       return "redact";
+    case "username":
+      return "hash";
+    case "geo_coord":
+      return "generalize";
     case "dob":
     case "postal_us":
     case "postal_uk":

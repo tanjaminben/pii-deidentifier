@@ -34,7 +34,11 @@ const CORE_TEXT_TAGS = ["dc:title", "dc:subject", "dc:description", "cp:keywords
 // see), or a text element whose content we read and may rewrite.
 // (An empty <w:t/> is self-closing and carries no text; the open-tag pattern refuses it so the
 // match cannot run on to the next </w:t>.)
-const TOKEN_RE = /<w:p\b[^>]*\/>|<w:p\b[^>]*>|<\/w:p>|<w:(?:tab|br|cr)\b[^>]*\/>|(<w:(t|instrText)(?:\s[^>]*[^/])?>)([\s\S]*?)<\/w:\2>/g;
+// A non-breaking hyphen (<w:noBreakHyphen/>, how Word keeps 415-555-0177 on one line) reads as
+// "-"; a soft hyphen as nothing.
+const TOKEN_RE = /<w:p\b[^>]*\/>|<w:p\b[^>]*>|<\/w:p>|<w:(?:tab|br|cr|noBreakHyphen|softHyphen)\b[^>]*\/>|(<w:(t|instrText)(?:\s[^>]*[^/])?>)([\s\S]*?)<\/w:\2>/g;
+// Parts that hold no running text of their own.
+const NON_TEXT_PART = /^word\/(?:styles|stylesWithEffects|settings|webSettings|fontTable|numbering|people|comments[A-Za-z]*)\.xml$/;
 
 function decodeXml(s) {
   return s
@@ -183,7 +187,7 @@ async function cleanPackage(zip) {
     });
     zip.file(path, x);
   };
-  await blank("docProps/core.xml", ["dc:creator", "cp:lastModifiedBy"], ["author", "last modified by"]);
+  await blank("docProps/core.xml", ["dc:creator", "cp:lastModifiedBy", "dc:identifier", "cp:category", "cp:contentStatus"], ["author", "last modified by", "identifier", "category", "status"]);
   if (zip.file("docProps/core.xml")) {
     let core = await zip.file("docProps/core.xml").async("string");
     for (const tag of ["dcterms:created", "dcterms:modified", "cp:lastPrinted"]) {
@@ -192,7 +196,7 @@ async function cleanPackage(zip) {
     }
     zip.file("docProps/core.xml", core);
   }
-  await blank("docProps/app.xml", ["Company", "Manager"], ["company", "manager"]);
+  await blank("docProps/app.xml", ["Company", "Manager", "Template", "HyperlinkBase"], ["company", "manager", "template name", "hyperlink base path"]);
   // The application properties list every heading in the document (TitlesOfParts).
   if (zip.file("docProps/app.xml")) {
     const app = await zip.file("docProps/app.xml").async("string");
@@ -231,6 +235,27 @@ async function cleanPackage(zip) {
   // SmartArt (an org chart, a process diagram) keeps its text in a drawing part this reader
   // does not open; it stays as it is, and the page says so.
   if (Object.keys(zip.files).some((p) => /^word\/diagrams\//.test(p) && !zip.files[p].dir)) cleaned.unread.push("SmartArt");
+  // Pasted HTML or RTF kept as a separate part (altChunk) that Word merges in when it opens.
+  if (Object.keys(zip.files).some((p) => /^word\/[^/]+\.(?:html?|mht|rtf|txt)$/i.test(p) && !zip.files[p].dir)) cleaned.unread.push("imported HTML or RTF chunks");
+  // List numbering can carry its own text ("Patient Ada Lovelace %1.").
+  if (zip.file("word/numbering.xml")) {
+    const numbering = await zip.file("word/numbering.xml").async("string");
+    if (/<w:lvlText\b[^>]*w:val="[^"]*\p{L}[^"]*"/u.test(numbering.replace(/w:val="(?:%\d[.)\s-]*)+"/g, ""))) cleaned.unread.push("list numbering text");
+  }
+  const body = zip.file("word/document.xml") ? await zip.file("word/document.xml").async("string") : "";
+  // A body written with another XML prefix than w: is not read by this tool's patterns.
+  if (body && !/<w:body\b/.test(body)) cleaned.unread.push("the document body (written in an unusual XML form)");
+  // Hidden text is treated like the rest, but nobody can see it in Word to check it.
+  cleaned.hiddenText = count(body, /<w:vanish\s*\/>/g);
+  // Content controls carry a tag and a title nobody sees in the page.
+  let controls = 0;
+  for (const p of Object.keys(zip.files).filter((p) => /^word\/.*\.xml$/.test(p) && !zip.files[p].dir)) {
+    const x = await zip.file(p).async("string");
+    if (!/<w:(?:tag|alias)\b/.test(x)) continue;
+    controls += count(x, /<w:(?:tag|alias)\b[^>]*w:val="[^"]+"/g);
+    zip.file(p, x.replace(/(<w:(?:tag|alias)\b[^>]*w:val=")[^"]*(")/g, "$1$2"));
+  }
+  if (controls) cleaned.propertiesCleared.push("content control tags");
   return cleaned;
 }
 
@@ -247,11 +272,16 @@ function segmentBody(path, xml) {
     const tok = m[0];
     if (!m[1]) {
       if (tok.startsWith("<w:p") || tok === "</w:p>") { close(); continue; }
-      // A tab or break between runs: visible to the scanner, owned by no run.
-      if (current) current.text += tok.startsWith("<w:tab") ? "\t" : "\n";
+      // A tab, break or hyphen between runs: visible to the scanner, owned by no run. Its place
+      // is kept, so a replacement that covers it can take it out of the XML too.
+      if (current) {
+        const sep = tok.startsWith("<w:tab") ? "\t" : tok.startsWith("<w:noBreakHyphen") ? "-" : tok.startsWith("<w:softHyphen") ? "" : "\n";
+        current.seps.push({ at: current.text.length, xmlStart: m.index, xmlEnd: m.index + tok.length, sep });
+        current.text += sep;
+      }
       continue;
     }
-    if (!current) current = { path, text: "", runs: [] };
+    if (!current) current = { path, text: "", runs: [], seps: [] };
     const text = decodeXml(m[3]);
     const start = current.text.length;
     current.text += text;
@@ -342,7 +372,16 @@ export async function parseDOCXStructured(file) {
   const order = (a, b) => (a === "word/document.xml" ? -1 : b === "word/document.xml" ? 1 : a.localeCompare(b));
   const parts = {};
   const segments = [];
-  for (const path of Object.keys(zip.files).filter((p) => TEXT_PARTS.test(p)).sort(order)) {
+  // Every part with running text: the usual ones by name, and any other Word part that holds
+  // text runs (a header saved under an unusual name, a part only a relationship points to).
+  const textParts = [];
+  for (const p of Object.keys(zip.files)) {
+    if (zip.files[p].dir || !/^word\/.*\.xml$/.test(p) || /\/_rels\//.test(p) || /^word\/theme\//.test(p)) continue;
+    if (TEXT_PARTS.test(p)) { textParts.push(p); continue; }
+    if (NON_TEXT_PART.test(p)) continue;
+    if (/<w:t[\s>]/.test(await zip.file(p).async("string"))) textParts.push(p);
+  }
+  for (const path of textParts.sort(order)) {
     parts[path] = cleanPartXml(await zip.file(path).async("string"), cleaned);
     segments.push(...segmentBody(path, parts[path]), ...segmentAltText(path, parts[path]));
   }
@@ -393,6 +432,10 @@ export async function buildDOCX(parsed, newRows, edits) {
     if (!reps.length) return;
     const texts = spliceRuns(seg, [...reps].sort((a, b) => a.start - b.start));
     if (!byPart.has(seg.path)) byPart.set(seg.path, []);
+    // A hyphen or break inside a replaced value goes with it ("415‑555‑0177" is one number).
+    for (const sep of seg.seps || []) {
+      if (reps.some((r) => sep.at >= r.start && sep.at < r.end)) byPart.get(seg.path).push({ start: sep.xmlStart, end: sep.xmlEnd, replacement: "" });
+    }
     seg.runs.forEach((run, r) => {
       const t = texts[r];
       if (t === seg.text.slice(run.start, run.end)) return;

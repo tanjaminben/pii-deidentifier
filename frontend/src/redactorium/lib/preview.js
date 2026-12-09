@@ -17,9 +17,10 @@ const clip = (v) => { const s = String(v ?? ""); return s.length > CLIP ? `${s.s
 export async function previewOf(parsed, columnPlan, { hasher, extra = [], seed = "preview" } = {}) {
   const isDocument = parsed.kind === "text" || parsed.kind === "docx-structured";
   const slice = { ...parsed, rows: parsed.rows.slice(0, isDocument ? SCAN_ROWS : PREVIEW_ROWS) };
-  const { rows } = await applyTransformations(slice, columnPlan, { hasher, seed, extra });
+  const { headers, rows } = await applyTransformations(slice, columnPlan, { hasher, seed, extra });
   const indexes = [...new Set(columnPlan.map((p) => p.index))].filter((i) => Number.isInteger(i) && i >= 0).sort((a, b) => a - b);
-  const columns = indexes.map((i) => parsed.headers[i] || `Column ${i + 1}`);
+  // The new names: a column name that held personal data shows as its numbered name.
+  const columns = indexes.map((i) => headers[i] || `Column ${i + 1}`);
   let picked = rows.map((row, ri) => ({ row, ri }));
   if (isDocument) picked = picked.filter(({ row, ri }) => indexes.some((i) => row[i] !== slice.rows[ri][i])).slice(0, PREVIEW_ROWS);
   return {

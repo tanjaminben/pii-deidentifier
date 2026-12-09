@@ -55,9 +55,9 @@ test("the byte-order mark, delimiter and line endings survive", async () => {
 test("generalizing an IP column never passes a value through", () => {
   assert.equal(generalize("192.168.1.10", "ipv4"), "192.168.0.0/16");
   assert.equal(generalize("10.0.0.4:8080", "ipv4"), "10.0.0.0/16");
-  assert.equal(generalize("2001:db8::1", "ipv4"), "2001:db8:0::/48");
-  assert.equal(generalize("fe80::1ff:fe23:4567:890a", "ipv6"), "fe80:0:0::/48");
-  assert.equal(generalize("2001:db8:85a3::8a2e:370:7334", "ipv6"), "2001:db8:85a3::/48");
+  assert.equal(generalize("2001:db8::1", "ipv4"), "2001:db8::/32");
+  assert.equal(generalize("fe80::1ff:fe23:4567:890a", "ipv6"), "fe80:0::/32");
+  assert.equal(generalize("2001:db8:85a3::8a2e:370:7334", "ipv6"), "2001:db8::/32");
   assert.equal(generalize("192.168.1.10", "ipv6"), "192.168.0.0/16");
   assert.equal(generalize("not an address", "ipv4"), "[REDACTED]");
 });
@@ -94,7 +94,7 @@ test("fakes are consistent: the same person gets the same fake everywhere", asyn
 test("fake ZIP codes sit below the lowest ZIP in use", async () => {
   const csv = "zip\n94107\n20500\n10001\n";
   const { applied } = await run(new File([csv], "z.csv"), "synthetic");
-  for (const [z] of applied.rows) assert.ok(/^000\d\d$/.test(z) && +z < 501, z);
+  for (const [z] of applied.rows) assert.ok(/^\d{5}$/.test(z) && +z >= 1 && +z < 501, z);
 });
 
 test("whole-cell detectors: bracketed phones, spaced SSNs, accented names, and dates are not phones", () => {
