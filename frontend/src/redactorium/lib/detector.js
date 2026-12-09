@@ -173,6 +173,8 @@ function columnVerdict(sample, idx, header, allDetectors) {
       let scoreSum = 0;
       const examples = [];
       let headerHit = det.columnHint && (det.columnHint.test(header) || det.columnHint.test(words));
+      // Some hints mean something else beside certain words ("Last Login", "File Name").
+      if (headerHit && det.hintVeto && det.hintVeto.test(words)) headerHit = false;
       // A role word (Student, Participant) names a person column only on its own: "Student ID"
       // and "Participant Score" are fields about the person, and their values are not names.
       if (!headerHit && det.roleHint && det.roleHint.test(words) && !FIELD_WORD.test(words.replace(det.roleHint, " ")) && mostlyWords) headerHit = true;
@@ -191,7 +193,8 @@ function columnVerdict(sample, idx, header, allDetectors) {
       const matchRate = hits / nonEmpty;
       const boost = headerHit ? (det.columnHintBoost ?? 0.15) : 0;
       if (matchRate < 0.35 && !headerHit) continue;
-      if (det.needsHint && !headerHit) continue; // a weak shape (five digits, C100000) counts only in a column named for it
+      if (det.needsHint && !headerHit) continue;
+      if (det.needsMatch && !hits) continue; // a weak shape (five digits, C100000) counts only in a column named for it
       // A matching header counts even when no value matches: a "phone" column in a format the
       // pattern does not know is still a phone column, and missing it costs more than a false flag.
       const avgValueScore = hits ? scoreSum / hits : 0;
