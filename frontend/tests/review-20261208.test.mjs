@@ -257,3 +257,21 @@ test("Post-deploy: a plain date column is listed but kept; a birth date is maske
   assert.equal(ship.suggested, "keep");
   assert.equal(dob.suggested, "generalize");
 });
+
+test("Post-recheck: type, status and notes columns of two capitalized words are listed but kept", () => {
+  const vals = { "Staff Type": ["Full Time", "Part Time", "Full Time"], "Trainer Notes": ["Needs Review", "Good Progress", "Very Engaged"], "Candidate Status": ["Phone Screen", "Final Round", "Offer Made"], "Attendee": ["Ada Lovelace", "Grace Hopper", "Alan Turing"], "Col7": ["Ada Lovelace", "Grace Hopper", "Alan Turing"] };
+  const H = Object.keys(vals);
+  const detection = detectColumns(table(H, [0, 1, 2].map((i) => H.map((h) => vals[h][i]))));
+  const col = (h) => detection.find((d) => d.mode === "column" && d.header === h);
+  for (const h of ["Staff Type", "Trainer Notes", "Candidate Status"]) assert.equal(col(h).suggested, "keep", h);
+  assert.equal(col("Attendee").suggested, "synthetic");
+  assert.equal(col("Col7").suggested, "synthetic");
+});
+
+test("Post-recheck: a metric column that passes the NHS check is listed but kept", () => {
+  const detection = detectColumns(table(["Reach", "NHS Number"], [["9434765919", "9434765919"], ["4010232137", "4010232137"]]));
+  const col = (h) => detection.find((d) => d.mode === "column" && d.header === h);
+  assert.equal(col("Reach").top?.detectorId, "nhs");
+  assert.equal(col("Reach").suggested, "keep");
+  assert.equal(col("NHS Number").suggested, "redact");
+});
