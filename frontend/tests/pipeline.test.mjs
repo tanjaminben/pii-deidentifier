@@ -192,7 +192,7 @@ test("when a published pool runs out, the record says which kinds repeated", asy
     inputHash: "a".repeat(64), outputHash: "b".repeat(64), hashKey: applied.hashKey, seed: "test", reused: applied.reused,
     startedAt: "2026-09-28T00:00:00.000Z", finishedAt: "2026-09-28T00:00:01.000Z", meta: parsed.meta,
   });
-  assert.ok(log.limits.some((l) => /credit_card/.test(l) && /repeated/.test(l)), "the record names the kind");
+  assert.ok(log.limits.some((l) => /credit_card/.test(l) && /ran out/.test(l)), "the record names the kind");
 });
 
 test("a PDF is written from the treated text with clean metadata", async () => {

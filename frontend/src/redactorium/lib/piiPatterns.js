@@ -64,11 +64,12 @@ export const aadhaarValid = (v) => {
 };
 
 export const ssnValid = (v) => {
-  // format shape only; catches obviously invalid area/group/serial
+  // Format shape only; catches obviously invalid area/group/serial. Area 9XX is kept: the IRS
+  // issues ITINs (and ATINs) there, and they identify a taxpayer as surely as an SSN does.
   const m = v.match(/^(\d{3})-?(\d{2})-?(\d{4})$/);
   if (!m) return false;
   const [ , a, g, s ] = m;
-  if (a === "000" || a === "666" || a[0] === "9") return false;
+  if (a === "000" || a === "666") return false;
   if (g === "00") return false;
   if (s === "0000") return false;
   return true;
@@ -94,6 +95,28 @@ export const dateYear = (v) => {
     if (m) return +m[1];
   }
   return null;
+};
+
+// The year of 12/10/85 or 10.12.85: a two-digit year past this one is the last century.
+export const shortDateYear = (v) => {
+  const m = String(v).trim().match(/^\d{1,2}[-/.]\d{1,2}[-/.](\d{2})$/);
+  if (!m) return null;
+  const yy = +m[1];
+  const now = new Date().getFullYear() % 100;
+  return yy > now ? 1900 + yy : 2000 + yy;
+};
+
+// A UK National Insurance number: two letters, six digits, A to D (HMRC). Shape only, so the
+// HMRC example QQ 12 34 56 C is caught too.
+export const ninoShaped = (v) => /^[A-Z]{2} ?\d{2} ?\d{2} ?\d{2} ?[A-D]$/i.test(String(v).trim());
+
+// One coordinate (51.5014) or a pair (51.5014, -0.1419), with at least three decimals.
+const COORD = "-?\\d{1,3}\\.\\d{3,}";
+const COORD_RE = new RegExp(`^${COORD}(?:\\s*[,; ]\\s*${COORD})?$`);
+export const coordShaped = (v) => {
+  const s = String(v).trim();
+  if (!COORD_RE.test(s)) return false;
+  return s.split(/[,; ]+/).every((n) => Math.abs(parseFloat(n)) <= 180);
 };
 
 export const nhsValid = (v) => {
@@ -138,6 +161,8 @@ export const DETECTORS = [
       const s = String(v).trim();
       // A date or a timestamp is not a phone number, however many digits it has.
       if (/^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?:[T ].*)?$|^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}$/.test(s)) return 0;
+      // Three, two and four digits is how an SSN is written, never a phone number.
+      if (/^\d{3}-\d{2}-\d{4}$/.test(s)) return 0;
       // strong: +NN...  or  (XXX) XXX-XXXX or XXX-XXX-XXXX
       if (/^\+?\(?\d[\d\s().\-]{6,17}\d$/.test(s) && s.replace(/\D/g, "").length >= 8) {
         return /^\+/.test(s) || /^\(?\d{3}\)?[\s\-.]?\d{3}[\s\-.]?\d{4}$/.test(s) ? 0.9 : 0.72;
@@ -147,18 +172,29 @@ export const DETECTORS = [
     columnHint: /(phone|mobile|\btel\b|\bt[ée]l\b|telefon|telephone|\bcell\b|handy|msisdn|whatsapp|\bmob\b|\bph\b|contact[\s_-]*number)/i,
     // Digits with no +, spaces, dashes or brackets look the same as IDs and order numbers.
     hintOnly: (v) => /^\d+$/.test(String(v).trim()),
+    // A "Contact" column holds names, emails or numbers, so the word alone does not make a phone
+    // column; it only lets ten or eleven bare digits count as a phone number.
+    weakHint: /(^|[^a-z])(contact|reach)([^a-z]|$)/i,
+    weakVeto: /(^|[^a-z])(id|no|code|ref|key|account|count)([^a-z]|$)/i,
+    weakHintOnly: (v) => /^1?\d{10}$/.test(String(v).trim()),
   },
   {
     id: "ssn",
-    name: "US Social Security number",
+    name: "US Social Security number or ITIN",
     category: "government-id",
     tier: "format",
     base: 0.98,
-    citation: "Shaped like an SSN, never-issued numbers excluded (SSA rules)",
-    test: (v) => ssnValid(String(v).trim().replace(/ /g, "-")) ? 0.98 : 0,
-    columnHint: /((^|[^a-z])ssn([^a-z]|$)|social[-_ ]?security)/i,
-    // A bare nine-digit passport/order number is not an SSN without context.
-    hintOnly: (v) => /^\d{9}$/.test(String(v).trim()),
+    citation: "Shaped like an SSN or ITIN, never-issued numbers excluded (SSA and IRS rules)",
+    test: (v) => {
+      const s = String(v).trim().replace(/ /g, "-");
+      if (ssnValid(s)) return 0.98;
+      // A never-issued number written like an SSN (a test value) is still an SSN in an SSN column.
+      return /^\d{3}-\d{2}-\d{4}$/.test(s) ? 0.8 : 0;
+    },
+    columnHint: /((^|[^a-z])(ssn|tin|itin|atin)([^a-z]|$)|social[-_ ]?security|tax[-_ ]?payer|tax[-_ ]?id)/i,
+    // A bare nine-digit passport/order number is not an SSN without context, and a never-issued
+    // one counts only in a column named for it.
+    hintOnly: (v) => /^\d{9}$/.test(String(v).trim()) || !ssnValid(String(v).trim().replace(/ /g, "-")),
   },
   {
     id: "credit_card",
@@ -225,11 +261,15 @@ export const DETECTORS = [
     citation: "Shaped like a date, so check it (ISO 8601 and common forms)",
     test: (v) => {
       const s = String(v).trim();
-      const year = dateYear(s);
+      const year = dateYear(s) ?? shortDateYear(s);
       if (!year || year < 1900 || year > new Date().getFullYear()) return 0;
       return 0.65; // heuristic — could be any date
     },
-    columnHint: /(^|[^a-z])(dob|birth|born|birthday)([^a-z]|$)/i,
+    // Birthdate, DateOfBirth and Birth_Year all say birth; "born" and DOB must stand alone.
+    // "BirthPlace" is a place and "Rebirth Count" is not a birth.
+    columnHint: /(^|[^a-z])(dob|born)([^a-z]|$)|(^|[^a-z])birth(?![\s_-]*(place|country|city|town|order|rank|name))/i,
+    // A two-digit year (12/10/85) is any date at all, until the column says birth.
+    hintOnly: (v) => dateYear(String(v).trim()) === null,
     columnHintBoost: 0.25,
   },
   {
@@ -312,7 +352,10 @@ export const DETECTORS = [
       if (!new RegExp(`^${word}(?:,? ${word}){1,3}$`, "u").test(s)) return 0;
       return 0.55;
     },
-    columnHint: /((^|[^a-z])(full[_ ]?|first[_ ]?|last[_ ]?|customer[_ ]?|patient[_ ]?|employee[_ ]?|contact[_ ]?|client[_ ]?|given[_ ]?|family[_ ]?)?name([^a-z]|$)|surname|given|(^|[^a-z])(attendee|member|owner|assignee)([^a-z]|$))/i,
+    columnHint: /((^|[^a-z])(full[_ ]?|first[_ ]?|last[_ ]?|customer[_ ]?|patient[_ ]?|employee[_ ]?|contact[_ ]?|client[_ ]?|given[_ ]?|family[_ ]?)?name([^a-z]|$)|surname|given|(^|[^a-z])(attendee|member|owner|assignee)s?([^a-z]|$))/i,
+    // A role on its own ("Student", "Instructor") is a person column; with a field word
+    // ("Student ID", "Teacher Rating") it is not. The detector checks the field words.
+    roleHint: /(^|[^a-z])(student|learner|pupil|instructor|teacher|trainer|tutor|trainee|participant|delegate|candidate|registrant|enrollee|person|staff)s?([^a-z]|$)/i,
     columnHintBoost: 0.35,
   },
   {
@@ -406,6 +449,41 @@ export const DETECTORS = [
     citation: "Six pairs of hex digits (IEEE 802)",
     test: (v) => /^([0-9A-F]{2}[:-]){5}[0-9A-F]{2}$/i.test(String(v).trim()) ? 0.97 : 0,
     columnHint: /(^|[^a-z])mac([^a-z]|$)/i,
+  },
+  {
+    id: "uk_nino",
+    name: "UK National Insurance number",
+    category: "government-id",
+    tier: "format",
+    base: 0.9,
+    citation: "Two letters, six digits and A to D (HMRC)",
+    test: (v) => (ninoShaped(v) ? 0.9 : 0),
+    columnHint: /(^|[^a-z])(ni|nino|nin)([^a-z]|$)|national[-_ ]?insurance/i,
+  },
+  {
+    id: "geo_coord",
+    name: "Map coordinates",
+    category: "address",
+    tier: "format",
+    base: 0.75,
+    citation: "A latitude or longitude in a column named for it. Four decimals is about 11 m.",
+    test: (v) => (coordShaped(v) ? 0.8 : 0),
+    columnHint: /(^|[^a-z])(lat|lats|latitude|lon|lng|long|longitude|coords?|coordinates|geo|gps|location)([^a-z]|$)/i,
+    columnHintBoost: 0.2,
+    // Any decimal looks like this; only the column name says it is a place on a map.
+    needsHint: true,
+  },
+  {
+    id: "username",
+    name: "Username or handle",
+    category: "contact",
+    tier: "heuristic",
+    base: 0.6,
+    citation: "A single word in a column named for logins or handles. Check it.",
+    test: (v) => (/^@?[\p{L}\p{N}._'-]{2,64}$/u.test(String(v).trim()) ? 0.6 : 0),
+    columnHint: /(user[-_ ]?name|(^|[^a-z])(login|handle|screen[-_ ]?name|user[-_ ]?id|account[-_ ]?name|nick(name)?)([^a-z]|$))/i,
+    columnHintBoost: 0.4,
+    needsHint: true,
   },
 ];
 

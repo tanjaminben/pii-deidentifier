@@ -10,6 +10,7 @@ import { jsPDF } from "jspdf";
 import { buildDOCX } from "./docxHandler.js";
 import { DETECTORS } from "./piiPatterns.js";
 import { scanText } from "./textScan.js";
+import { renamedHeader } from "./transformers.js";
 
 export const PDF_TEXT_FALLBACK_NOTICE = "Some characters (for example, Chinese or Cyrillic) cannot be preserved in the PDF export. Download the treated text as a text file instead.";
 
@@ -129,8 +130,25 @@ export async function buildOutput(parsed, edits = null) {
 // ---- The record (JSON) ----
 // What ran, what it found, what the reader chose, and fingerprints of the file before and
 // after. It never holds the personal data itself: no matched values, no examples, no hash key.
+// Why a kind's fakes can run out, in the record's words.
+const REUSE_REASON = {
+  credit_card: "there are only a few published test card numbers",
+  iban: "there are only a few published example IBANs",
+  postal_us: "only 500 ZIPs sit below the lowest one in use",
+  ipv4: "the documentation blocks hold about 760 addresses",
+  mac: "the documentation block holds 256 addresses",
+  geo_coord: "every coordinate becomes the same point at sea",
+  phone: "the fiction range allows about 27,000 numbers",
+  dob: "the birth-date range allows about 22,000 dates",
+  nhs: "the NHS test range ran short",
+  ssn: "the never-issued range ran short",
+};
+
 export function buildLogJSON({ inputFile, format, columnPlan, stats, detectionResults, inputHash, outputHash, outputFormat, outputFallbackReason, hashKey, seed, startedAt, finishedAt, meta, customDetectors = [], reused = [] }) {
-  const where = (mode) => (mode === "text" ? "text" : "column");
+  const where = (mode) => (mode === "text" ? "text" : mode === "header" ? "column name" : "column");
+  // A column name that held personal data is written as its new numbered name, never the original.
+  const renamed = new Set(columnPlan.filter((p) => p.mode === "header" && p.transform !== "keep").map((p) => p.index));
+  const nameOf = (index, header) => (renamed.has(index) ? renamedHeader(index) : header);
   const log = {
     tool: "Redactorium",
     version: "0.2.0",
@@ -161,7 +179,7 @@ export function buildLogJSON({ inputFile, format, columnPlan, stats, detectionRe
     detection: detectionResults.map((c) => ({
       found_in: where(c.mode),
       column_index: c.index,
-      column_header: c.header,
+      column_header: nameOf(c.index, c.header),
       ...(c.mode === "text"
         ? { texts_scanned: c.sampled, matches: c.top ? c.top.matches : 0 }
         : { sampled_cells: c.sampled }),
@@ -181,7 +199,7 @@ export function buildLogJSON({ inputFile, format, columnPlan, stats, detectionRe
     transformations: columnPlan.map((p, i) => ({
       found_in: where(p.mode),
       column_index: p.index,
-      column_header: p.header,
+      column_header: nameOf(p.index, p.header),
       detector: p.detectorId || null,
       transform: p.transform,
       ...(p.mode === "text"
@@ -190,7 +208,7 @@ export function buildLogJSON({ inputFile, format, columnPlan, stats, detectionRe
       reviewer_note: p.note && p.note.trim() ? p.note.trim() : null,
     })),
     limits: [
-      ...(reused.length ? [`The fakes for ${reused.join(", ")} come from a short published list of test values and repeated once it ran out, so two different values may share one fake.`] : []),
+      ...reused.map((kind) => `The fakes for ${kind} ran out: ${REUSE_REASON[kind] || "the range of safe values is small"}. Some different values share one fake, so do not join or count on this column.`),
       "This record comes from a client-side tool and is not signed. It documents what was done; it is not a cryptographic proof of who did it.",
       "Detection is pattern matching. 'Nothing found' means nothing matched the patterns, not that the file holds no personal data.",
     ],
@@ -205,6 +223,7 @@ export function buildLogJSON({ inputFile, format, columnPlan, stats, detectionRe
       hidden_data_parts_removed: c.dataPartsRemoved || 0,
       document_variables_removed: c.documentVariables || 0,
       not_read_and_left_as_is: c.unread || [],
+      hidden_text_runs: c.hiddenText || 0,
     };
   }
   if (meta?.sheetNames && meta.sheetNames.length > 1) {

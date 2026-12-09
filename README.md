@@ -43,8 +43,8 @@ The static output is `frontend/build/`, including `THIRD-PARTY-LICENSES.txt`. Th
 
 ## Limitations
 
-- **Detection:** known patterns, checksums, labels, and column shapes are clues, not a complete identification of people. Names inside free text (a note that mentions a colleague), free-form organization names, and text in images are outside the detectors.
-- **Word:** supported text parts are processed; comments, tracked-change metadata, author/company fields, and other listed metadata are removed. Pictures, embedded files, and charts are not read and remain in the file.
+- **Detection:** known patterns, checksums, labels, and column shapes are clues, not a complete identification of people. Names inside free text are found only after a label ("Name:"), a courtesy title ("Dr Jenner") or a phrase like "covers for" or "reports to"; a name mentioned any other way, free-form organization names, and text in images are outside the detectors.
+- **Word:** supported text parts are processed; comments, tracked-change metadata, author/company fields, and other listed metadata are removed. Pictures, embedded files, charts, SmartArt, imported HTML or RTF chunks and list-numbering text are not read and remain in the file; the page lists them.
 - **PDF:** output is a new text-only PDF, or a UTF-8 text file when the PDF font cannot preserve the treated characters. Original layout, images, attachments, and metadata are not preserved. A scan without a text layer cannot be processed. Hidden source text may become visible in the new document.
 - **Spreadsheets:** only the first visible sheet is processed and included in the output; the interface names sheets left out.
 - **Hashing:** equal values receive equal codes within a run or batch. A supplied key can preserve those codes across runs; transformed data can still identify someone.

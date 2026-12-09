@@ -22,6 +22,15 @@ import { PLACE_SOURCE } from "./places.js";
 
 const CONTEXT_WINDOW = 32; // characters before a value that a context label may occupy
 
+// True when [start, end) sits inside a run of 32 or more hex characters that has a letter in it.
+const HEX = /[0-9A-Fa-f]/;
+function insideHex(text, start, end) {
+  let a = start, b = end;
+  while (a > 0 && HEX.test(text[a - 1])) a--;
+  while (b < text.length && HEX.test(text[b])) b++;
+  return b - a >= 32 && /[A-Fa-f]/.test(text.slice(a, b));
+}
+
 const MONTHS = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
 const STREET_WORDS = "(?:Street|St|Road|Rd|Avenue|Ave|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Ter|Circle|Cir|Parkway|Pkwy|Highway|Hwy|Square|Sq)";
 
@@ -45,6 +54,8 @@ export const TEXT_PATTERNS = [
     re: /(^|[^0-9-])(\d{4}([ .-]?)\d{4}\3\d{4}\3\d{1,4}(?:\3\d{1,3})?|\d{4}([ .-]?)\d{6}\4\d{5}|\d{13,19})(?![0-9])/g,
     score: 0.97,
     valid: (v) => { const d = v.replace(/\D/g, ""); return d.length >= 13 && d.length <= 19 && luhnCheck(d); },
+    // A digit run inside a long hex token (a SHA-256 hash, a key) is part of the hash.
+    validAt: (value, text, start) => !insideHex(text, start, start + value.length),
   },
   {
     id: "ssn",
@@ -58,7 +69,7 @@ export const TEXT_PATTERNS = [
     re: /(^|[^0-9])(\d{3} ?\d{2} ?\d{4})(?![0-9])/g,
     score: 0.9,
     valid: (v) => ssnValid(v.replace(/ /g, "")),
-    context: /\b(?:ssn|social security(?: number| no\.?)?|ss#)\b/i,
+    context: /\b(?:ssn|itin|tin|taxpayer id(?:entification)?(?: number)?|social security(?: number| no\.?)?|ss#)\b/i,
   },
   {
     id: "iban",
@@ -160,6 +171,16 @@ export const TEXT_PATTERNS = [
     validAt: (value, text, start) => /[\p{Lu}\p{Lt}\p{Lo}]/u.test(value[0]) || /[:=]$/.test(text.slice(0, start)),
   },
   {
+    id: "person_name",
+    // A courtesy title or a hand-off phrase in front of capitalized words: "Dr Jenner",
+    // "Ms. Ada Lovelace", "covers for Mary Seacole", "reports to Grace Hopper". Names elsewhere in
+    // prose still need a label or a repeat of a name found that way.
+    re: /((?:^|[^\p{L}])(?:(?:Dr|Mr|Mrs|Ms|Mx|Miss|Prof)\.?[ 	]+|(?:[Cc]overs? for|[Rr]eports? to|[Aa]ssigned to|[Rr]eferred by|[Ss]igned by|[Aa]pproved by|[Mm]anaged by|[Ss]upervised by|[Ss]poke (?:with|to)|[Ss]ister of|[Bb]rother of|[Ss]on of|[Dd]aughter of|[Mm]other of|[Ff]ather of|[Ww]ife of|[Hh]usband of|[Pp]artner of)[ 	]+(?:(?:Dr|Mr|Mrs|Ms|Mx|Miss|Prof)\.?[ 	]+)?))(\p{Lu}[\p{L}\p{M}'’-]+(?:[ 	]\p{Lu}[\p{L}\p{M}'’-]+){0,2})(?=[\s,;.!?)"'\]]|$)/gu,
+    score: 0.6,
+    // "Reports to The Board", "covers for Sales": a team or a heading, not a person.
+    validAt: (value) => !/^(?:The|A|An|Our|My|Your|His|Her|Their|This|That|All|Every|Each)\b/.test(value) && !NOT_NAME.test(value),
+  },
+  {
     id: "address_street",
     re: new RegExp(`(^|[^0-9A-Za-z])(\\d{1,6}(?: [A-Z][A-Za-z'’.-]+){1,4} ${STREET_WORDS}\\.?)(?![A-Za-z])`, "g"),
     score: 0.6,
@@ -193,6 +214,19 @@ export const TEXT_PATTERNS = [
     re: /(^|[^A-Za-z0-9])([A-Z]{1,2}\d{5,8})(?![A-Za-z0-9])/g,
     score: 0.7,
     context: /\b(?:driver'?s? licen[cs]e|licen[cs]e(?:\s*(?:no\.?|number|#))?|dl\s*#?)\s*[:#]?\s*$/i,
+  },
+  {
+    id: "uk_nino",
+    // Written with its usual spaces (QQ 12 34 56 C) the shape is distinctive enough alone.
+    re: /(^|[^A-Za-z0-9])([A-Z]{2} \d{2} \d{2} \d{2} [A-D])(?![A-Za-z0-9])/g,
+    score: 0.85,
+  },
+  {
+    id: "uk_nino",
+    // Run together (QQ123456C) it looks like a product code, so it needs a label.
+    re: /(^|[^A-Za-z0-9])([A-Z]{2}\d{6}[A-D])(?![A-Za-z0-9])/g,
+    score: 0.85,
+    context: /\b(?:national insurance(?: number| no\.?)?|nino?|ni (?:number|no\.?))\s*[:#]?\s*$/i,
   },
   {
     id: "aadhaar",
@@ -273,6 +307,11 @@ const NAME_LINE = /^\p{Lu}[\p{L}\p{M}'’-]*\.?(?:[ \t]+\p{Lu}[\p{L}\p{M}'’-]*
 // Exclude obvious headings, roles, organizations and regions. This remains a low-score
 // candidate rule, not a promise to distinguish every person's name from every title.
 const NOT_NAME = /\b(?:area|greater|region|city|county|state|street|road|avenue|manager|director|engineer|developer|analyst|consultant|officer|president|executive|assistant|coordinator|specialist|architect|designer|lead|head|chief|senior|junior|vp|ceo|cto|cfo|partner|attorney|nurse|doctor|legal|counsel|inc|ltd|llc|corp|company|group|holdings|university|college|school|department|institute|resume|curriculum|vitae|experience|education|skills|summary|profile|project|hours|timesheet|weekly|monthly|quarterly|annual|report|review|overview|sales|customer|support|protection|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
+// A short line of two to four capitalized words that is not a heading, role or organization.
+export const looksLikeName = (text) => {
+  const name = String(text ?? "").trim();
+  return name.length <= 40 && NAME_LINE.test(name) && !NOT_NAME.test(name);
+};
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -299,7 +338,7 @@ export function documentScanOptions(parsed, extra = []) {
       const name = line.trim();
       if (!name) continue;
       if (opening++ >= OPENING_LINES) break;
-      if (name.length <= 40 && NAME_LINE.test(name) && !NOT_NAME.test(name)) remember(name, 0.45);
+      if (looksLikeName(name)) remember(name, 0.45);
     }
   });
   if (!scores.size) return { extra };

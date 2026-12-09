@@ -41,7 +41,7 @@ export function newSyntheticSeed() {
 // One person, one code: case and spacing must not split a code ("Ada@Example.org" and
 // "ada@example.org", "123-45-6789" and "123 45 6789"), so the value is normalized before it is
 // keyed. Digit kinds lose their separators; everything is trimmed and lower-cased.
-const DIGIT_KINDS = new Set(["ssn", "credit_card", "iban", "nhs", "aadhaar", "phone"]);
+const DIGIT_KINDS = new Set(["ssn", "credit_card", "iban", "nhs", "aadhaar", "phone", "uk_nino"]);
 export function canonical(value, detectorId) {
   const v = String(value).trim().toLowerCase();
   return DIGIT_KINDS.has(detectorId) ? v.replace(/[\s().-]/g, "") : v;
@@ -63,10 +63,12 @@ export async function makeHasher(userKey = "") {
 }
 
 // ---------- Reserved / catalog data pools (SafeSeed-style) ----------
+// The surnames are invented or plain words used as names nowhere (review, 2026-12-08: Blank,
+// Stubbs, Sample, Proxy and Draft are real surnames, so they are gone).
 const RESERVED_EMAIL_LOCALS = ["ada", "grace", "leibniz", "curie", "turing", "boole", "lovelace", "hopper", "erdos", "shannon"];
 const RESERVED_EMAIL_DOMAINS = ["example.com", "example.org", "example.net"]; // RFC 2606
 const RESERVED_NAMES_FIRST  = ["Alex", "Sam", "Robin", "Jamie", "Chris", "Taylor", "Morgan", "Casey", "Riley", "Reese", "Avery", "Blake", "Cameron", "Dakota", "Devon", "Emerson", "Finley", "Harper", "Hayden", "Jordan", "Kendall", "Logan", "Parker", "Quinn", "Rowan", "Sawyer", "Skyler", "Spencer", "Tatum", "Wren"];
-const RESERVED_NAMES_LAST   = ["Testerson", "Sample", "Fixture", "Placeholder", "Draft", "Notreal", "Faux", "Nominal", "Redact", "Void", "Example", "Specimen", "Mockford", "Dummyson", "Stubbs", "Template", "Filler", "Proxy", "Standin", "Sandbox", "Blank", "Cipher", "Nullsen", "Fauxwell", "Mockington", "Sampleton", "Fixtor", "Draftwood", "Stubbington", "Ersatz"];
+const RESERVED_NAMES_LAST   = ["Testerson", "Testcase", "Fixture", "Placeholder", "Fakeley", "Notreal", "Notaperson", "Nominal", "Redact", "Unrealton", "Example", "Specimen", "Mockford", "Dummyson", "Testworth", "Template", "Filler", "Fakerton", "Standin", "Sandbox", "Madeupson", "Pretendo", "Nullsen", "Fauxwell", "Mockington", "Sampleton", "Fixtor", "Dummington", "Stubbington", "Ersatz"];
 const RESERVED_COMPANIES    = ["ACME Test Co.", "Example Holdings Ltd", "Placeholder Industries Inc.", "Sample Group AB", "Fixture Systems GmbH", "Not-Real Partners LLC"];
 const RESERVED_JOB_TITLES   = ["Test Analyst", "Sample Coordinator", "Placeholder Manager", "Fixture Designer", "Draft Specialist", "Notional Consultant"];
 const RESERVED_STREETS      = ["100 Example Way", "200 Sample Street", "300 Placeholder Rd", "400 Fixture Ave", "500 Notreal Ln"];
@@ -146,10 +148,16 @@ export function synthetic(detectorId, rng) {
     case "address_street": return RESERVED_STREETS[Math.floor(rng() * RESERVED_STREETS.length)];
     case "place_us": return FICTIONAL_PLACES[Math.floor(rng() * FICTIONAL_PLACES.length)];
     case "ipv4": return DOC_V4_BASES[Math.floor(rng() * 3)] + (1 + Math.floor(rng() * 253));
-    case "ipv6": return DOC_V6_PREFIX + Math.floor(rng() * 65535).toString(16);
+    case "ipv6": {
+      const g = () => Math.floor(rng() * 65536).toString(16);
+      return `${DOC_V6_PREFIX}${g()}:${g()}:${g()}`;
+    }
     case "mac":  {
-      const oct = () => Math.floor(rng() * 256).toString(16).padStart(2, "0");
-      return `02:00:00:${oct()}:${oct()}:${oct()}`; // locally administered
+      // 00-00-5E-00-53-00 to -FF is the block RFC 7042 keeps for documentation. Locally
+      // administered addresses (02:...) are what phones and virtual machines make up for
+      // themselves, so they are not safe.
+      const oct = Math.floor(rng() * 256).toString(16).padStart(2, "0");
+      return `00:00:5e:00:53:${oct}`;
     }
     case "url":  return `https://example.com/${Math.floor(rng() * 1e6).toString(36)}`;
     case "credit_card": return TEST_CARDS[Math.floor(rng() * TEST_CARDS.length)];
@@ -167,19 +175,32 @@ export function synthetic(detectorId, rng) {
     }
     // Shaped like a document number. No issuer reserves a test range for these, so the zero-led
     // shape makes a collision unlikely but cannot rule it out; the fake-value notes say so.
-    case "passport": return `X0000${String(Math.floor(rng() * 1e4)).padStart(4, "0")}`;
-    case "us_dl":    return `Z000${String(Math.floor(rng() * 1e4)).padStart(4, "0")}`;
+    case "passport": return `X00${String(Math.floor(rng() * 1e6)).padStart(6, "0")}`;
+    case "us_dl":    return `Z00${String(Math.floor(rng() * 1e6)).padStart(6, "0")}`;
     case "nhs":      return nhsTestNumber(rng);
     case "aadhaar":  return fakeAadhaar(rng);
-    // 00001-00099: the lowest ZIP in use is 00501, so nothing below it can be real.
-    case "postal_us": return `000${String(10 + Math.floor(rng() * 90))}`;
+    // 00001-00500: the lowest ZIP in use is 00501, so nothing below it can be real.
+    case "postal_us": return String(1 + Math.floor(rng() * 500)).padStart(5, "0");
     case "postal_uk": return fakeUkPostcode(rng);
     case "dob": return fakeBirthDate(rng);
+    case "uk_nino": {
+      // HMRC never issues a number starting with Q, and uses QQ in its own examples.
+      const dd = () => String(Math.floor(rng() * 100)).padStart(2, "0");
+      return `QQ ${dd()} ${dd()} ${dd()} ${"ABCD"[Math.floor(rng() * 4)]}`;
+    }
+    // 0, 0 is open sea off West Africa: a point on a map where nobody lives.
+    case "geo_coord": return "0.0000";
+    case "username": return `test-user-${Math.floor(rng() * 36 ** 6).toString(36).padStart(6, "0")}`;
     default: return "SYNTHETIC_VALUE";
   }
 }
 
 // ---------- Generalization ----------
+function maskPhone(v) {
+  const total = (v.match(/\d/g) || []).length;
+  let seen = 0;
+  return v.replace(/\d/g, (d) => (++seen > total - 7 ? "*" : d));
+}
 export function generalize(value, detectorId) {
   const v = String(value ?? "");
   switch (detectorId) {
@@ -196,7 +217,8 @@ export function generalize(value, detectorId) {
     case "ipv4":
     case "ipv6": {
       // Keep the network, drop the host: IPv4 keeps its first two parts (/16), IPv6 its
-      // first three groups (/48). A value that is neither is redacted, never passed through.
+      // first two groups (/32, a provider's block; /48 is one site, often one household).
+      // A value that is neither is redacted, never passed through.
       const s = v.trim();
       const p4 = s.match(/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}(?::\d{1,5})?$/);
       if (p4) return `${p4[1]}.${p4[2]}.0.0/16`;
@@ -205,7 +227,7 @@ export function generalize(value, detectorId) {
         const groups = head ? head.split(":") : [];
         const tailGroups = tail ? tail.split(":") : [];
         const full = [...groups, ...Array(Math.max(0, 8 - groups.length - tailGroups.length)).fill("0"), ...tailGroups];
-        return `${full.slice(0, 3).map((g) => g || "0").join(":")}::/48`;
+        return `${full.slice(0, 2).map((g) => g || "0").join(":")}::/32`;
       }
       return redact(v);
     }
@@ -234,9 +256,24 @@ export function generalize(value, detectorId) {
     case "phone": {
       // Keep the start (the country and area code, roughly where) and hide the last seven
       // digits, the part that identifies the line. The number keeps its own punctuation.
-      const total = (v.match(/\d/g) || []).length;
-      let seen = 0;
-      return v.replace(/\d/g, (d) => (++seen > total - 7 ? "*" : d));
+      // A cell holding two numbers, or a number and an extension, masks each number found;
+      // a cell of text with no number found in it is redacted.
+      const s = v.trim();
+      if (/^\+?[\d\s().-]+$/.test(s) && (s.match(/\d/g) || []).length <= 15) return maskPhone(v);
+      const spans = scanText(v).filter((sp) => sp.detectorId === "phone");
+      if (!spans.length) return redact(v);
+      let out = "", last = 0;
+      for (const sp of spans) { out += v.slice(last, sp.start) + maskPhone(sp.value); last = sp.end; }
+      return out + v.slice(last);
+    }
+    case "uk_nino": {
+      const s = v.replace(/\s/g, "").toUpperCase();
+      return s.length === 9 ? `${s.slice(0, 2)} ** ** ** *` : redact(v);
+    }
+    case "geo_coord": {
+      // One decimal place is about 11 km: the town, not the house.
+      const nums = v.match(/-?\d+(?:\.\d+)?/g);
+      return nums ? nums.map((n) => (Math.round(parseFloat(n) * 10) / 10).toFixed(1)).join(", ") : redact(v);
     }
     case "person_name": {
       const parts = v.split(/\s+/);
@@ -319,6 +356,8 @@ async function treat(value, detectorId, plan, ctx) {
   }
 }
 
+export const renamedHeader = (index) => `column_${index + 1}`;
+
 /**
  * Apply the reviewed plan (one entry per findings row, see detector.js).
  *   mode "column": the treatment rewrites every non-empty cell in the column.
@@ -354,6 +393,16 @@ export async function applyTransformations(parsed, columnPlan, options = {}) {
   }));
   const isDocument = parsed.kind === "text" || parsed.kind === "docx-structured";
   const edits = isDocument ? rows.map(() => []) : null;
+
+  // Column names that hold personal data: anything but Keep renames the column to a number.
+  const outHeaders = [...headers];
+  columnPlan.forEach((plan, ci) => {
+    if (plan.mode !== "header") return;
+    stats[ci].sampled = 1;
+    if (plan.transform === "keep") return;
+    outHeaders[plan.index] = renamedHeader(plan.index);
+    stats[ci].changed = 1;
+  });
 
   // Whole-cell columns.
   for (let ci = 0; ci < columnPlan.length; ci++) {
@@ -405,5 +454,5 @@ export async function applyTransformations(parsed, columnPlan, options = {}) {
     }
   }
 
-  return { headers: [...headers], rows: outRows, stats, edits, hashKey: hash.keyMode, reused: [...ctx.reused].sort() };
+  return { headers: outHeaders, rows: outRows, stats, edits, hashKey: hash.keyMode, reused: [...ctx.reused].sort() };
 }

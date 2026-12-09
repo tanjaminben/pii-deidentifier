@@ -27,7 +27,10 @@ test("SSN rules: dashed shape anywhere, bare digits only after a label, never-is
   assert.deepEqual(kinds("ref 123-45-6789 ok"), ["ssn=123-45-6789"]);
   assert.deepEqual(kinds("SSN: 123456789"), ["ssn=123456789"]);
   assert.deepEqual(kinds("invoice 123456789"), []);
-  assert.deepEqual(kinds("000-12-3456 and 666-12-3456 and 912-12-3456"), []);
+  assert.deepEqual(kinds("000-12-3456 and 666-12-3456 and 123-00-4567"), []);
+  // Area 9XX holds ITINs (IRS), so it is personal data too (review H2, 2026-12-08).
+  assert.deepEqual(kinds("ITIN 987-88-4321 on file"), ["ssn=987-88-4321"]);
+  assert.deepEqual(kinds("Her SSN is 912-70-1234"), ["ssn=912-70-1234"]);
   assert.deepEqual(kinds("part 123-45-6789-01"), []);
 });
 
