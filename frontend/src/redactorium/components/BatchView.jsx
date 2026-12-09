@@ -74,7 +74,7 @@ export default function BatchView({ compiledCustom, invalidCustomRules = false, 
 
   const applyAndBundle = async () => {
     if (invalidCustomRules) { toast.error("Delete and recreate invalid custom rules before processing."); return; }
-    if (!usable.length) { toast.error("Add at least one file Redactorium can read."); return; }
+    if (!usable.length) { toast.error("Add at least one file PII Redactorium can read."); return; }
     setOutputWarnings([]);
     setBusy(true); setBusyMsg("Applying treatments…");
     try {
@@ -124,7 +124,7 @@ export default function BatchView({ compiledCustom, invalidCustomRules = false, 
       }
 
       zip.file("MANIFEST.json", JSON.stringify({
-        tool: "Redactorium",
+        tool: "PII Redactorium",
         version: VERSION,
         mode: "batch",
         generated_at: new Date().toISOString(),

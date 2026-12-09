@@ -66,8 +66,8 @@
     },
     {
       "path": "frontend/index.html",
-      "bytes": 960,
-      "sha256": "e71d79239f6e56db89fb80f435ad1fd3bcbc8386f152cdfa3e8f5b01773055b3"
+      "bytes": 964,
+      "sha256": "8ae8803c9d38a418ece8c86e3aa74966ab1445d2b1b62eb2b89137b212d6eacc"
     },
     {
       "path": "frontend/jsconfig.json",
@@ -136,8 +136,8 @@
     },
     {
       "path": "frontend/public/verify-log/index.html",
-      "bytes": 369,
-      "sha256": "9ca6e61026d3b134934326de5b4b185b9215133b0a1d9b4de5503d6c6f1054a5"
+      "bytes": 377,
+      "sha256": "2c9ed4fbd945671d28b0f43c603bd20aec33234e1ccc8a11ce928ee5d9fed591"
     },
     {
       "path": "frontend/README.md",
@@ -201,8 +201,8 @@
     },
     {
       "path": "frontend/src/redactorium/components/BatchView.jsx",
-      "bytes": 10782,
-      "sha256": "f1d1a70ba9abd764767184d813fae57d6ed79de35df529368fc3e1ed8ddad505"
+      "bytes": 10790,
+      "sha256": "31272f758c37b0ea62c5b265875467b9dd0a0714815b48f222f321acab3b9515"
     },
     {
       "path": "frontend/src/redactorium/components/CustomRulesPanel.jsx",
@@ -231,8 +231,8 @@
     },
     {
       "path": "frontend/src/redactorium/components/Masthead.jsx",
-      "bytes": 610,
-      "sha256": "a9d4cd9917ee8e0b05ce53fb6e4ecf672c9fbc16694b15e8482a64da29ae51fc"
+      "bytes": 614,
+      "sha256": "e08e7a78fc9ab66be9e3af67c11af5e2a2625e0c830537010261be339e6b60f2"
     },
     {
       "path": "frontend/src/redactorium/components/PresetsBar.jsx",
@@ -271,8 +271,8 @@
     },
     {
       "path": "frontend/src/redactorium/lib/exporters.js",
-      "bytes": 12147,
-      "sha256": "8c74a42051a586e767eca0811c4350a1c87001d621b15b13465349d457b16898"
+      "bytes": 12151,
+      "sha256": "8ed70c924bc3ccb891a54eb0d461b7167e9f1b33c2c180017bc8571e407c6d2a"
     },
     {
       "path": "frontend/src/redactorium/lib/legend.js",
@@ -281,8 +281,8 @@
     },
     {
       "path": "frontend/src/redactorium/lib/parsers.js",
-      "bytes": 9569,
-      "sha256": "81561dcbdd7a09f4f1b413d959225a1ce5f29946ddeb4b44a78778bcbdd8d3f0"
+      "bytes": 9573,
+      "sha256": "3710fb0fbfc1a528a1707ac130ff890f93efcb104f0bc52cde8071225f269312"
     },
     {
       "path": "frontend/src/redactorium/lib/pdfText.js",
@@ -301,8 +301,8 @@
     },
     {
       "path": "frontend/src/redactorium/lib/plan.js",
-      "bytes": 2597,
-      "sha256": "15b584aa33ec8fdd8ee5317a0fd6e68f9b67a645e1deaa49a9f67a4057da6150"
+      "bytes": 2605,
+      "sha256": "078949167315b62f0ca23a681c62a11b2008a5397ac55b92be5fbff1120ce994"
     },
     {
       "path": "frontend/src/redactorium/lib/presets.js",
@@ -338,6 +338,11 @@
       "path": "frontend/tests/adversarial-files-bt96.test.mjs",
       "bytes": 6801,
       "sha256": "4f47bc78ebf38c56b5a6209edff8e2cf168298bef15a4946ba8dc1b47674e8ba"
+    },
+    {
+      "path": "frontend/tests/display-name.test.mjs",
+      "bytes": 1389,
+      "sha256": "c7febcaee14b685e9287c99213d7434dcca168d8f183510d7e10d19881bb3daf"
     },
     {
       "path": "frontend/tests/document-identity.test.mjs",
@@ -391,8 +396,8 @@
     },
     {
       "path": "frontend/vite.config.mjs",
-      "bytes": 4750,
-      "sha256": "cc7773b4bab65745b143cce41aeb4e020ae82f0e7a9269242f61377906db4661"
+      "bytes": 4758,
+      "sha256": "bedf5f9318f2a889dc995ada3f3d42a479ddedf1fe4b52bdf3c622d6bbfc9299"
     },
     {
       "path": "LICENSE",

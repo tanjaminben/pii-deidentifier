@@ -14,7 +14,7 @@ export default function Masthead() {
             letterSpacing: "-0.02em",
           }}
         >
-          Redactorium
+          PII Redactorium
         </h1>
       </div>
     </header>

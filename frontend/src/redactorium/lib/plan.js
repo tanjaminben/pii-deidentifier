@@ -28,7 +28,7 @@ export function fileNotice(parsed) {
     notes.push("The first row looked like data, not column names, so the columns are numbered and every row is checked.");
   }
   if (meta.sheetNames && meta.sheetNames.length > 1) {
-    notes.push(`This workbook has ${meta.sheetNames.length} sheets. Redactorium reads “${meta.sheetName}”, and the clean file contains only that sheet.`);
+    notes.push(`This workbook has ${meta.sheetNames.length} sheets. PII Redactorium reads “${meta.sheetName}”, and the clean file contains only that sheet.`);
   }
   if (parsed.format === "pdf") {
     notes.push("The exported PDF contains text only. It omits the original layout, images, and attachments. Review the exported PDF for text that was hidden in the original, such as white text or text covered by a black box.");
@@ -42,7 +42,7 @@ export function fileNotice(parsed) {
     if (c.dataPartsRemoved || c.documentVariables) dropped.push("hidden data fields");
     if (dropped.length) notes.push(`The clean copy also drops ${list(dropped)}.`);
     if (c.hiddenText) notes.push("It has hidden text. It is treated like the rest, but you can't see it in Word to check it, and names in it are found only after a label like Name:.");
-    if (c.unread && c.unread.length) notes.push(`Redactorium can't read inside ${list(c.unread)}, so they stay in the clean copy as they are.`);
+    if (c.unread && c.unread.length) notes.push(`PII Redactorium can't read inside ${list(c.unread)}, so they stay in the clean copy as they are.`);
   }
   return notes.length ? notes.join(" ") : null;
 }
