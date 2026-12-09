@@ -16,20 +16,11 @@ import { saveBlob } from "@/redactorium/lib/download";
 import { compileRule } from "@/redactorium/lib/customRules";
 import { planFor, fileNotice, isDocument } from "@/redactorium/lib/plan";
 import { LoaderCircle } from "lucide-react";
+import { sampleFile } from "@/redactorium/lib/samples";
 
 const shortHash = (value) => (value && value.length > 24 ? `${value.slice(0, 12)}…${value.slice(-6)}` : value || "—");
 const stamp = (iso) => (iso ? iso.replace(/:\d{2}(?:\.\d+)?Z$/, "Z") : "—");
 const count = (n, one, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
-
-// Sample people are historical figures; every contact value is reserved for documentation or
-// testing (example domains, 555-01xx and Ofcom drama numbers, documentation IP ranges, card
-// test numbers), and the SSNs are ones the SSA has publicly voided.
-const SAMPLE_CSV = `full_name,email,phone,dob,ssn,card_number,street_address,zip,ip,company,job_title
-Ada Lovelace,ada.lovelace@analyticalengine.example,+1 415 555 0134,1985-12-10,078-05-1120,4111111111111111,12 Example Street,94107,192.0.2.10,Analytical Engine Inc,Chief Mathematician
-Grace Hopper,grace.hopper@fleetworks.example,(202) 555-0119,1980-01-15,219-09-9999,5555555555554444,48 Sample Avenue,20500,198.51.100.4,Fleetworks Ltd,Rear Admiral
-Alan Turing,alan.t@bletchley.example,+44 7700 900123,1978-06-23,123-45-6789,378282246310005,7 Fixture Lane,02139,203.0.113.7,Bletchley Park Co.,Cryptographer
-Marie Curie,curie@radium.example,+1 617 555 0182,1990-11-07,078-05-1120,6011111111111117,90 Placeholder Road,75005,198.51.100.42,Radium GmbH,Physicist
-Katherine Johnson,katherine.j@orbital.example,+1 212 555 0100,1975-08-26,219-09-9999,4242424242424242,300 Notreal Drive,20024,192.0.2.5,Orbital LLC,Aerospace Engineer`;
 
 export default function Redactorium({ embedded = false }) {
   const [file, setFile] = useState(null);
@@ -47,6 +38,7 @@ export default function Redactorium({ embedded = false }) {
   const [mode, setMode] = useState("single"); // "single" | "batch"
 
   const onRulesChange = useCallback((rules) => setCustomRules(rules), []);
+  const detExtra = useMemo(() => detCustom.filter((d) => d.find), [detCustom]);
 
   const compiledCustom = useMemo(() => {
     const out = [];
@@ -84,10 +76,7 @@ export default function Redactorium({ embedded = false }) {
     } finally { setBusy(false); setBusyMsg(""); }
   };
 
-  const handleSample = async () => {
-    const f = new File([SAMPLE_CSV], "sample-contacts.csv", { type: "text/csv" });
-    await handleFile(f);
-  };
+  const handleSample = async (id) => { await handleFile(sampleFile(id)); };
 
   const handlePlanChange = (i, next) => {
     setColumnPlan(prev => { const cp = [...prev]; cp[i] = next; return cp; });
@@ -272,6 +261,9 @@ export default function Redactorium({ embedded = false }) {
             onChangeFile={handleReset}
             notice={fileNotice(parsed)}
             headingRef={findingsHeadingRef}
+            parsed={parsed}
+            salt={salt}
+            extra={detExtra}
           />
           {!empty && (
             <ActionBar

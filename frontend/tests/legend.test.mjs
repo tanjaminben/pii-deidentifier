@@ -15,7 +15,7 @@ test("each example is what that treatment really does to the example number", ()
   assert.equal(by.redact.after, redact(LEGEND_EXAMPLE));
   assert.match(by.hash.after, /^[0-9a-f]{16}$/, "a code is 16 hex characters");
   assert.equal(by.generalize.after, generalize(LEGEND_EXAMPLE, "phone"));
-  const shape = /^\+1 \d{3} 555 01\d{2}$/;
+  const shape = /^\(\d{3}\) 555-01\d{2}$/;
   assert.match(by.synthetic.after, shape);
   assert.match(synthetic("phone", makeRng(7)), shape, "the generator makes numbers of the same shape");
 });

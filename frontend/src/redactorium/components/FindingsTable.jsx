@@ -1,5 +1,23 @@
 import { TID } from "@/redactorium/constants/testIds";
 import { ChevronDown } from "lucide-react";
+import { confidenceWord, CONFIDENCE_HELP, infoFor, levelFor } from "@/redactorium/lib/fakeInfo";
+
+// The confidence in words, with the score and what it means on hover.
+const Confidence = ({ t, testId }) => (
+  <span data-testid={testId} className="red-confidence" title={`${CONFIDENCE_HELP} Score ${t.confidence.toFixed(2)}.`}
+    aria-label={`Confidence ${confidenceWord(t.confidence)}, ${t.confidence.toFixed(2)}`}>{confidenceWord(t.confidence)}</span>
+);
+
+// The rule and, on hover, what it can miss.
+const missesFor = (t) => { const info = t && infoFor(t.detectorId); return info ? `Can miss: ${info.misses}` : undefined; };
+
+// Beside a fake: how sure we are the fake belongs to no one.
+function FakeTag({ row, plan }) {
+  const level = plan.transform === "synthetic" && row.top ? levelFor(row.top.detectorId) : null;
+  if (!level) return null;
+  const info = infoFor(row.top.detectorId);
+  return <span className={`red-fake-tag red-fake-${level.id}`} title={`${level.what} ${info.fake}`}>{level.label}</span>;
+}
 
 export const TRANSFORM_OPTIONS = [
   { v: "keep",       label: "Keep" },
@@ -43,12 +61,15 @@ function TransformSelect({ testId, row, plan, onChange }) {
         ))}
       </select>
       <ChevronDown className="red-treatment-chevron" aria-hidden="true" />
+      <FakeTag row={row} plan={plan} />
     </div>
   );
 }
 
 /**
  * The findings table (DESIGN-SYSTEM §3): Column, Detected, Confidence, Citation, Treatment.
+ * Confidence reads High, Medium or Low; the rule shows what it can miss on hover, and a fake
+ * carries a tag saying how sure we are it belongs to no one (lib/fakeInfo.js).
  * Cards below the width where the table fits whole (a frame of 1074px), so no select is
  * ever clipped. `idPrefix` keeps test ids unique when batch mode shows several files.
  */
@@ -64,12 +85,12 @@ export default function FindingsTable({ detection, columnPlan, onPlanChange, idP
             <div key={row.key} data-testid={rowId(i)} className="red-finding-card">
               <div className="red-finding-card-head">
                 <span className="mono text-sm">{row.header || <em className="red-muted">(unnamed)</em>}</span>
-                {t && <span data-testid={idPrefix ? undefined : TID.confidencePill(i)} className="mono text-sm" aria-label={`Confidence ${t.confidence.toFixed(2)}`}>{t.confidence.toFixed(2)}</span>}
+                {t && <Confidence t={t} testId={idPrefix ? undefined : TID.confidencePill(i)} />}
               </div>
               <p className="red-finding-card-line">
                 {t ? (
                   <>
-                    <span data-testid={idPrefix ? undefined : TID.detectorBadge(i)}>{detectedLabel(row)}</span> <span className="red-card-citation">{t.citation}</span>
+                    <span data-testid={idPrefix ? undefined : TID.detectorBadge(i)}>{detectedLabel(row)}</span> <span className="red-card-citation" title={missesFor(t)}>{t.citation}</span>
                   </>
                 ) : "—"}
               </p>
@@ -104,10 +125,10 @@ export default function FindingsTable({ detection, columnPlan, onPlanChange, idP
                     </td>
                     <td>
                       {t ? (
-                        <span data-testid={idPrefix ? undefined : TID.confidencePill(i)} className="mono">{t.confidence.toFixed(2)}</span>
+                        <Confidence t={t} testId={idPrefix ? undefined : TID.confidencePill(i)} />
                       ) : <span className="red-muted">—</span>}
                     </td>
-                    <td className="red-muted">{t ? t.citation : "—"}</td>
+                    <td className="red-muted" title={missesFor(t)}>{t ? t.citation : "—"}</td>
                     <td>
                       <TransformSelect testId={sel(i)} row={row} plan={columnPlan[i]} onChange={(np) => onPlanChange(i, np)} />
                     </td>

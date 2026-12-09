@@ -777,6 +777,19 @@ html:has([data-toolkit-embedded="true"]) body {
     pointer-events: none;
 }
 .red-treatment-note { margin-top: 4px; color: hsl(var(--brick)); font-size: 12px; }
+/* Assurance notes (2026-12-08): confidence in words, a fake's level, the live preview. */
+.red-confidence { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+.red-fake-tag { display: inline-block; margin-top: 4px; padding: 0 6px; border: 1px solid currentColor; font-size: 12px; line-height: 18px; cursor: help; }
+.red-fake-reserved, .red-fake-test, .red-fake-invalid { color: hsl(var(--forest)); }
+.red-fake-marked, .red-fake-made_up { color: hsl(var(--ochre)); }
+.red-fake-example, .red-fake-unverified { color: hsl(var(--brick)); }
+.red-preview { margin-top: 24px; }
+.red-preview-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.red-preview-table td { vertical-align: top; font-size: 13px; min-width: 130px; max-width: 320px; overflow-wrap: break-word; }
+.red-preview-after { color: hsl(var(--forest)); }
+.red-preview-before { display: block; opacity: .6; font-size: 12px; }
+.red-samples { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 14px; margin-top: 12px; font-size: 14px; }
+.red-samples-label { opacity: .75; }
 .red-finding-card {
     display: flex;
     flex-direction: column;
