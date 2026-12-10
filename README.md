@@ -3,14 +3,14 @@
 Find likely personal information in files, choose how to treat it, and download a cleaned copy with a record of the changes.
 
 <p>
-<a href="https://ben-tan.com/tools/pii-deidentifier/"><img src="docs/images/buttons/pii-deidentifier.svg" height="50" alt="Try the tool"></a>&nbsp; 
+<a href="https://ben-tan.com/tools/pii-redactorium/"><img src="docs/images/buttons/pii-deidentifier.svg" height="50" alt="Try the tool"></a>&nbsp; 
 <a href="LICENSE"><img src="docs/images/buttons/mit-license.svg" height="50" alt="MIT license"></a>&nbsp; 
 <a href="https://ko-fi.com/itsbent"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/buttons/kofi-static.svg"><img src="docs/images/buttons/kofi.svg" height="50" alt="Throw money at me"></picture></a>&nbsp; 
 </p>
 
 [![pii-redactorium illustrated repository banner.](docs/images/banner.png)](docs/images/banner.png)
 
-*[Open at ben-tan.com](https://ben-tan.com/tools/pii-deidentifier/).*
+*[Open at ben-tan.com](https://ben-tan.com/tools/pii-redactorium/).*
 
 ## What it does
 
