@@ -18,6 +18,8 @@ const SHOW_UPLOADED_ORIGINALS = false;
 export default function Redactorium({ embedded = false, Help }) {
   const [items, setItems] = useState([]);
   const [active, setActive] = useState(0);
+  // Visibility belongs to the viewer. It never triggers a new file transformation.
+  const [originals, setOriginals] = useState({});
   const [batch, setBatch] = useState(false);
   const [delivery, setDelivery] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -32,6 +34,7 @@ export default function Redactorium({ embedded = false, Help }) {
   const heading = useRef(null);
   const previous = useRef(null);
   const item = items[active];
+  const show = originals[item?.id] ?? (item?.sample || SHOW_UPLOADED_ORIGINALS);
   const stage = !items.length ? 1 : delivery ? 3 : 2;
 
   // Keys belong to a run, never to a render, switch of file, or trip back
@@ -51,7 +54,7 @@ export default function Redactorium({ embedded = false, Help }) {
   const reset = useCallback(() => {
     generation.current++;
     setRun(n => n + 1);
-    setItems([]); setActive(0); setDelivery(null); setPreview(null);
+    setOriginals({}); setItems([]); setActive(0); setDelivery(null); setPreview(null);
     setSalt(""); setSeed(""); setBusy(""); setError(""); setBatch(false);
   }, []);
 
@@ -105,7 +108,7 @@ export default function Redactorium({ embedded = false, Help }) {
         const id = ++serial.current;
         try {
           const data = await readItem(file, rules, sample);
-          added.push({ ...data, id, show: sample || SHOW_UPLOADED_ORIGINALS });
+          added.push({ ...data, id });
         } catch (e) {
           if (!many) throw e;
           added.push({ id, file, error: e.message || "Could not read this file." });
@@ -121,7 +124,11 @@ export default function Redactorium({ embedded = false, Help }) {
   };
   const changeSheet = sheet => work("Reading sheet…", async () => {
     const next = await readItem(item.file, item.custom, item.sample, sheet);
-    return () => update({ ...next, id: ++serial.current });
+    return () => {
+      const id = ++serial.current;
+      setOriginals(values => ({ ...values, [id]: show }));
+      update({ ...next, id });
+    };
   });
   const remove = index => {
     if (items.length === 1) { reset(); return; }
@@ -172,9 +179,9 @@ export default function Redactorium({ embedded = false, Help }) {
                 {!delivery && !batch && result && !result.changed &&
                   <label className="toggle"><input type="checkbox" checked={item.includeUnchanged}
                     onChange={e => update({ includeUnchanged: e.target.checked })} />Include without value changes</label>}
-                {delivery && result ? <Inspect key={item.id} item={item} result={result} file={delivery.exports[active]} show={item.show} /> :
-                  <DetectionView key={item.id} {...{ item, result, update, Help }} show={item.show}
-                    setShow={show => update({ show })}
+                {delivery && result ? <Inspect key={item.id} item={item} result={result} file={delivery.exports[active]} show={show} /> :
+                  <DetectionView key={item.id} {...{ item, result, update, Help }} show={show}
+                    setShow={checked => setOriginals(values => ({ ...values, [item.id]: checked }))}
                     advanced={!embedded && <Advanced {...{ item, update, salt, setSalt, seed, setSeed }} />} />}
               </>}
               {delivery && <Downloads {...{ batch, delivery, Help }} />}

@@ -23,6 +23,8 @@ export function fileNotice(parsed) {
   const notes = [];
   if (parsed.format === "csv") {
     notes.push("CSV cells that could run as spreadsheet formulas are exported as text with a leading apostrophe.");
+  } else if (parsed.format === "xlsx" || parsed.format === "xls") {
+    notes.push("The workbook keeps values only. Copy as CSV adds an apostrophe before text that could run as a formula.");
   }
   if (meta.headerless) {
     notes.push("The first row looked like data, not column names, so the columns are numbered and every row is checked.");

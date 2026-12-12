@@ -87,6 +87,19 @@ test("A selected Excel sheet survives alone and the record identifies omissions"
   assert.deepEqual(JSON.parse(result.record).sheets, { read: "Second", left_out: ["Empty","First"] });
 });
 
+test("Copying an Excel sheet to CSV protects formula-like text without changing the workbook", async () => {
+  const wb = XLSX.utils.book_new();
+  const cells = [["Contact","Balance","Email"],["+1 415 555 0134",-24,"demo@example.org"]];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cells), "Contacts");
+  const item = await readItem(new File([XLSX.write(wb, { type: "array" })], "people.xlsx"));
+  item.plan = bulkPlan(item, "keep");
+  item.includeUnchanged = true;
+  const pkg = await prepareExports([item], await run([item]), "review", false);
+  const { output } = pkg.exports[0];
+  assert.deepEqual(Papa.parse(output.text).data[1], ["'+1 415 555 0134","-24","demo@example.org"]);
+  assert.equal(XLSX.read(await output.blob.arrayBuffer()).Sheets.Contacts.A2.v, cells[1][0]);
+});
+
 test("Mask and synthetic values give meaningful output", async () => {
   assert.equal(generalize("Scientist","job_title"), "[REDACTED]");
   assert.doesNotMatch(synthetic("email", () => 0), /ada|grace/);

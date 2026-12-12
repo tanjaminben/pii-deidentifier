@@ -8,8 +8,9 @@ import PreviewTable from "./PreviewTable";
 export function Scope({ parsed, changeSheet }) {
   const { meta, format } = parsed;
   const multi = meta.sheetNames?.length > 1;
-  const total = isDocument(parsed) ? parsed.rows.length.toLocaleString() + (format === "docx" ? " text segments" : " lines") :
-    parsed.rows.length.toLocaleString() + " records · " + parsed.headers.length + " fields";
+  const amount = (n, label) => n.toLocaleString() + " " + label + (n === 1 ? "" : "s");
+  const total = isDocument(parsed) ? amount(parsed.rows.length, format === "docx" ? "text segment" : "line") :
+    amount(parsed.rows.length, "record") + " · " + amount(parsed.headers.length, "field");
   const note = fileNotice(parsed);
   const line = multi ? "Only “" + meta.sheetName + "” · Left out " + meta.sheetNames.filter(n => n !== meta.sheetName).join(", ") :
     format === "pdf" ? "Text only · Layout, images and attachments are left out. Hidden text can become visible." :
@@ -36,7 +37,7 @@ export default function DetectionView({ item, update, result, show, setShow, Hel
       setOpen(true);
       setDraft(scanned.phrases.join("\n"));
       update(scanned);
-      setReport(scanned.phrases.length ? scanned.matches + " matches. Check the choices above. Existing overlapping matches can take precedence." : "Added phrases cleared.");
+      setReport(scanned.phrases.length ? scanned.matches + (scanned.matches === 1 ? " match." : " matches.") + " Check the choices above. Existing matches can take precedence." : "Added phrases cleared.");
     } catch (e) { setReport(e.message); }
   };
   return <>

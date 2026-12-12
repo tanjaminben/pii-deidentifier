@@ -323,7 +323,7 @@
 #rd-studio .upload h2 { font-size: 32px }
 #rd-studio .upload .btn { margin: 16px auto 6px }
 #rd-studio .upload.drag { background: var(--sage) }
-#rd-studio .upload .small { font-size: 16px }
+#rd-studio .upload .small { font-size: 16px; text-wrap: balance }
 #rd-studio .btn:disabled { background: #e7e0d2; color: #465255; border-color: #958f82 }
 #rd-studio .advanced,#rd-studio .literal,#rd-studio .files,#rd-studio .file-title,#rd-studio .copy-row { border-top: 1px solid var(--line); padding: 15px 0 }
 #rd-studio .advanced { padding-bottom: 0; margin-top: 20px }
@@ -361,7 +361,7 @@
 #rd-studio .entry.check .openrow { margin-bottom: 0 }
 #rd-studio .entry.check .flag { vertical-align: 1px }
 #rd-studio .reader .record { display: flex; overflow-x: auto; align-items: stretch }
-#rd-studio .reader .rec { flex: 1 0 168px; min-width: 0; max-width: 380px; flex-basis: clamp(155px,18%,260px) }
+#rd-studio .reader .rec { flex: 1 0 max-content; min-width: 136px; max-width: 380px }
 #rd-studio .reader .rec .caption { letter-spacing: .05em }
 #rd-studio .reader .rec .code { white-space: pre-wrap }
 #rd-studio .reader .paper { margin-top: 14px; overflow: auto; max-height: 65vh; line-height: 1.55; white-space: pre-wrap }
@@ -392,7 +392,7 @@
 
 @media(max-width:760px) {
 #rd-studio .reader .record { display: block }
-#rd-studio .reader .rec { max-width: none }
+#rd-studio .reader .rec { min-width: 0; max-width: none }
 #rd-studio .scroll-tip { display: none }
 #rd-studio .top .actions { max-width: 32%; align-items: flex-start }
 #rd-studio .top .link { white-space: normal; text-align: right }

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isDocument } from "../lib/plan";
 
 function MarkedText({ original, edits }) {
@@ -44,6 +44,17 @@ function DocumentReader({ parsed, result, add }) {
 export default function PreviewTable({ parsed, result, add }) {
   const [page, setPage] = useState(0);
   const container = useRef(null);
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const region = container.current;
+    if (!region) return;
+    const measure = () => setScrollable(region.scrollWidth > region.clientWidth + 1);
+    const observer = new ResizeObserver(measure);
+    observer.observe(region);
+    for (const field of region.children) observer.observe(field);
+    measure();
+    return () => observer.disconnect();
+  }, [result, page]);
   if (!result) return <p role="status" className="small waiting">Updating the preview…</p>;
   if (isDocument(parsed)) return <DocumentReader parsed={parsed} result={result} add={add} />;
   const row = result.rows[page];
@@ -54,7 +65,7 @@ export default function PreviewTable({ parsed, result, add }) {
   }
   return <section className="reader" data-testid="preview-table">
     <div className="record-head spread">
-      <div><h3>Output by record</h3>{row.length > 5 && <p className="small scroll-tip">Scroll across for all {row.length} fields.</p>}</div>
+      <div><h3>Output by record</h3>{scrollable && <p className="small scroll-tip">Scroll across for all {row.length} fields.</p>}</div>
       <div className="pager">
         <button aria-label="Previous record" disabled={!page} onClick={() => move(-1)}>←</button>
         <span aria-live="polite">Record {page + 1} of {result.rows.length.toLocaleString()}</span>

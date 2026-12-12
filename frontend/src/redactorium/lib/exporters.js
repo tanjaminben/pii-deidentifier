@@ -45,6 +45,9 @@ export async function stringSha256(str) {
   return bytesSha256(new TextEncoder().encode(str));
 }
 
+// Use the same spreadsheet text protection for downloaded and copied CSV.
+const escapeFormulae = /^[\t\r\n ]*[=+@]|^[\t\r\n]|^ *-(?!\d+(?:\.\d+)?$)/;
+
 // ---- build cleaned output as Blob + text ----
 // `parsed` is the parsed file with its rows replaced by the treated rows (keep `kind` and
 // `meta`: the Word writer needs both). `edits` comes from applyTransformations.
@@ -57,7 +60,7 @@ export async function buildOutput(parsed, edits = null) {
     // Keep ordinary negative numbers numeric-looking; protect formula-shaped text,
     // including phone numbers beginning with +, and column headers.
     const config = { delimiter: meta?.delimiter || ",", newline: meta?.newline || "\r\n",
-      escapeFormulae: /^[\t\r\n ]*[=+@]|^[\t\r\n]|^ *-(?!\d+(?:\.\d+)?$)/ };
+      escapeFormulae };
     const csv = meta?.headerless ? Papa.unparse(rows, config) : Papa.unparse({ fields: headers, data: rows }, config);
     const blob = new Blob([meta?.bom ? "﻿" + csv : csv], { type: "text/csv;charset=utf-8" });
     return { blob, text: csv, ext: "csv", mime: "text/csv" };
@@ -78,7 +81,7 @@ export async function buildOutput(parsed, edits = null) {
     XLSX.utils.book_append_sheet(wb, ws, meta?.sheetName || "Sheet1");
     const arr = XLSX.write(wb, { type: "array", bookType: "xlsx" });
     const blob = new Blob([arr], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    const csvPreview = XLSX.utils.sheet_to_csv(ws);
+    const csvPreview = Papa.unparse(aoa, { escapeFormulae });
     return { blob, text: csvPreview, ext: "xlsx", mime: blob.type };
   }
   if (format === "docx") {

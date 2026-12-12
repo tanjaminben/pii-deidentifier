@@ -19,7 +19,7 @@ export function BatchFiles({ items, results, active, select, update, remove, rea
         <button className="link" aria-current={active === i ? "true" : undefined} disabled={!item.parsed}
           onClick={() => select(i)}>{item.file.name}</button>
         <div className="small">{item.error ? "Excluded · " + item.error : !r ? "Checking file…" :
-          (included(item,r) ? "Included · " + name : "Excluded") + (r.changed ? " · " + r.count + " changes" : " · No values changed")}
+          (included(item,r) ? "Included · " + name : "Excluded") + (r.changed ? " · " + r.count + (r.count === 1 ? " change" : " changes") : " · No values changed")}
           {delivery?.exports[i]?.output?.warning && <p>{delivery.exports[i].output.warning}</p>}
         </div>
         {!delivery && r && !r.changed && <label className="toggle">
@@ -52,7 +52,7 @@ export function Inspect({ item, result, file, show }) {
     count + phrase + " in " + parsed.format.toUpperCase() + ".",
     parsed.meta.sheetNames?.length > 1 ? "One sheet included. " + (parsed.meta.sheetNames.length - 1) + " left out." : "",
     parsed.format === "pdf" ? "Text only." : "",
-    doc ? "Check names and surrounding text." : retained.length + " fields have unchanged values.",
+    doc ? "Check names and surrounding text." : retained.length === 1 ? "One field has unchanged values." : retained.length + " fields have unchanged values.",
     "Review before sharing. Detection can miss personal information.",
   ].filter(Boolean).join(" ");
   return <>
