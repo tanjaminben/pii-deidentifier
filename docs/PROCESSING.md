@@ -2,9 +2,9 @@
 
 ## What it reads
 
-CSV, Excel (XLSX and XLS), Word (DOCX), PDF, text, Markdown, and log files. Single file, or a batch
-that comes back as one zip: each clean file with its record, plus a manifest of every input and
-output hash.
+CSV, Excel (XLSX and XLS), Word (DOCX), PDF, text, Markdown, and log files. You can also paste plain text.
+Batch exports separate recipient files from internal records. The records ZIP contains a manifest.
+A file without value changes stays out of the recipient ZIP unless you include it explicitly.
 
 ## How it finds things
 
@@ -28,12 +28,11 @@ prose are not found. The rule does not learn names from another file or a spread
 
 **Place** finds shapes such as "Redlands, CA" or "Los Angeles, California", on their own or inside
 a sentence. It checks the state against the 50 US states and DC, not the city against a directory.
-The suggested treatment removes the whole place; Make less exact keeps only the state. Swap for
-fakes uses named placeholders ending in `ZZ`, which is not a US state abbreviation. Free-form
+The suggested treatment removes the whole place; Mask keeps only the state. Fake data uses named placeholders ending in `ZZ`, which is not a US state abbreviation. Free-form
 regions such as "Greater Los Angeles Area" are outside this rule.
 
 These patterns do not identify employers, schools or other organizations in running text.
-PII Redactorium does not make a resume anonymous by itself; read the clean file before it goes out.
+PII Redactorium does not make a resume anonymous by itself; read the output before it goes out.
 
 In a spreadsheet, some weak shapes count only in a column named for them: five digits in a ZIP
 column, six to nine letters and digits in a passport or driver's license column, a decimal in a
@@ -43,12 +42,14 @@ would otherwise be read as passports. Column names are read as words, so `Studen
 `dateOfBirth` and `first_name` all count. Roster words count as names: student, learner,
 instructor, trainer, trainee, participant and similar.
 
-A column with nothing found says "Nothing matched. Check it yourself", and stays as it is unless
-you choose a treatment.
+Keep is the starting point for guesses supported only by a heading. Gender, ethnicity,
+diagnosis and salary headings flag fields to check. A positive match inside text still has its
+own treatment. The "Also find in this file" box matches literal phrases without regard to case.
+These temporary entries stay in memory. Saved custom rules are a separate feature.
 
 **The header row** is scanned too. A column name that holds personal data (a sign-up sheet with
 one column per person, an email in a column name) gets its own row, which renames the column to
-`column_N` unless you keep it. The record and the preview show only the new name.
+a numbered heading. Name-only guesses default to Keep. Show originals reveals the comparison.
 
 The detectors live in [`frontend/src/redactorium/lib/`](../frontend/src/redactorium/lib/):
 
@@ -59,11 +60,11 @@ The detectors live in [`frontend/src/redactorium/lib/`](../frontend/src/redactor
 | `places.js` | US city/state shapes, state extraction and fictional place placeholders |
 | `detector.js` | Turns a parsed file into findings rows, whole-cell or in-text |
 | `customRules.js` | Your own patterns, for the identifiers only your organization uses |
-| `transformers.js` | The treatments: keep, redact, replace with a code (keyed hash), make less exact, swap for fakes |
+| `transformers.js` | The treatments: keep, redact, Hash, Mask, Fake data |
 | `parsers.js` | Turning each supported format into rows and text |
 | `pdfText.js` | Separating PDF text items by line and column geometry |
 | `docxHandler.js` | Word files: every text part, the cleaning, and a write-back that keeps formatting |
-| `exporters.js` | The clean file and the record |
+| `exporters.js` | The output and the record |
 
 Nothing is changed until you apply the treatments, and every treatment can be changed first.
 
@@ -72,12 +73,12 @@ Nothing is changed until you apply the treatments, and every treatment can be ch
 - **Word:** headers, footers, footnotes, endnotes, image alt text, hyperlink addresses and the
   document title are treated like the body. Comments, tracked changes (accepted as final), the
   author, company, identifier, category, status, template and hyperlink-base fields, content-control
-  data, tags and titles, and document variables are removed from the clean copy, and the record
+  data, tags and titles, and document variables are removed from the output, and the record
   lists them. A header saved under an unusual part name is read too. Non-breaking hyphens read as
   hyphens, so a phone number typed with them is found. Pictures, embedded files, charts, SmartArt,
   imported HTML or RTF chunks and list-numbering text are not read and stay as they are; the page
   says so. Hidden text is treated like the rest, and the page warns that you can't see it in Word.
-- **PDF:** the clean file is a new text-only PDF when its font supports the treated characters.
+- **PDF:** the output is a new text-only PDF when its font supports the treated characters.
   Otherwise, it is a UTF-8 text file that preserves those characters. PDF output keeps the
   original page breaks. Layout, images,
   attachments and metadata stay behind. Text the original hid (white text, words under a black box,
@@ -86,23 +87,22 @@ Nothing is changed until you apply the treatments, and every treatment can be ch
   returning an empty file.
   Text items on separate baselines or across large column gaps are read as separate lines even
   when the PDF omits a line-break marker, so a header name is not joined to a neighboring field.
-- **Spreadsheets:** the first visible sheet is read, and the clean file contains only that sheet;
-  the page names the sheets left out. A first row that holds data rather than column names is
-  treated as data.
+- **Spreadsheets.** Choose one sheet. The first visible populated sheet is selected initially.
+  The output contains just that sheet. The tool names omitted sheets and checks for a headerless first row.
 
-## Replace with a code
+## Hash
 
-A keyed hash (HMAC-SHA-256, first 16 hex characters). With no key, each run makes a random one
-and never stores it, so the same value gets the same code everywhere in the file (or the batch),
-but nobody can rebuild the codes by hashing guesses. Enter a key under Advanced to get the same
-codes across runs. Hashed data about people is still personal data under the GDPR.
+Hash uses the first 16 hexadecimal characters of HMAC-SHA-256. Each run or batch gets a fresh
+key by default. Matching codes can still link people. The hosted tool has no key, seed or preset
+controls. The standalone app offers these under Advanced. Saved custom rules use this browser's
+local storage. See the [site privacy notice](https://ben-tan.com/privacy).
 
-## Make less exact and Swap for fakes
+## Mask and Fake data
 
-Make less exact keeps the rough part and drops the rest: a date of birth keeps its year, a ZIP code
+Mask keeps the rough part and drops the rest: a date of birth keeps its year, a ZIP code
 its first three digits, an IP address its network, a phone number its country and area code.
 
-Swap for fakes makes a stand-in for each value. This does not guarantee that the complete output
+Fake data makes a stand-in for each value. This does not guarantee that the complete output
 is anonymous. The same real value gets the same fake everywhere in the file (or the batch), and two
 different values never share one while the range has room. Test card numbers and example IBANs come
 from short published lists, so they repeat.
@@ -123,7 +123,7 @@ Some kinds have few safe values: about 500 fake ZIPs, 760 documentation IPv4 add
 documentation MACs, a handful of test cards and example IBANs. In a long file their fakes repeat,
 and the record says which kinds ran out. Do not join or count on those columns.
 
-Make less exact keeps an IPv4 /16 and an IPv6 /32 (a provider's block, not a household), rounds
+Mask keeps an IPv4 /16 and an IPv6 /32 (a provider's block, not a household), rounds
 coordinates to one decimal place (about 11 km), and masks each phone number in a cell that holds
 more than one.
 
@@ -137,9 +137,7 @@ a spreadsheet never reads them as formulas.
 
 ## The record
 
-Each run produces a JSON record: which detectors ran, what they found, the treatment applied to
-each finding and how many values it changed, what was cleaned from a Word file, the SHA-256 of the
-input and of the clean file, and timestamps. It holds no matched values and no key. The file name is scanned the
-same way, and anything found in it is replaced before the name is used for the clean file or the
-record.
-
+The internal JSON record lists detector types, decisions, counts, format limits, input and output
+SHA-256 hashes when generated, and timestamps. The file for the recipient gets a neutral name.
+The record omits matched examples and the hash key. It can identify people through source names,
+custom rule names, retained headers or sheet names. Keep it separate.

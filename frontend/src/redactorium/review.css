@@ -1,0 +1,429 @@
+/* Scoped to the review tool in both shells. */
+
+#rd-studio * { box-sizing: border-box }
+#rd-studio { --ink: #15252b; --line: #c7c1b3; --muted: #49595a; --paper: #f6f0e2; --page: #fffcf4; --rust: #b54128; --dark: #90331f; --sage: #dce5d8; --yellow: #f2c551; --font: Barlow,Arial,sans-serif; --code: "IBM Plex Mono",Consolas,monospace; color-scheme: light }
+#rd-studio { color: var(--ink); font: 400 18px/1.38 var(--font) }
+#rd-studio button,#rd-studio select,#rd-studio input { color: inherit; font: inherit }
+#rd-studio button,#rd-studio select,#rd-studio summary { cursor: pointer }
+#rd-studio button { background: none; padding: 0; border: none; font-weight: 600; line-height: 1.15; min-height: 40px }
+#rd-studio button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px }
+#rd-studio button:disabled { cursor: default; color: #68716b }
+#rd-studio button:focus-visible,#rd-studio summary:focus-visible,#rd-studio select:focus-visible,#rd-studio input:focus-visible,#rd-studio [tabindex="0"]:focus-visible { outline: 3px solid #245ea8; outline-offset: 3px }
+#rd-studio [hidden] { display: none!important }
+#rd-studio h2,#rd-studio h3,#rd-studio p { margin: 0 }
+#rd-studio strong,#rd-studio b { font-weight: 700 }
+#rd-studio h2,#rd-studio h3 { font-weight: 900; line-height: 1.07; letter-spacing: -.022em }
+#rd-studio h2 { font-size: clamp(28px,2.5vw,38px) }
+#rd-studio h3 { font-size: 24px }
+#rd-studio small,#rd-studio .small { font-size: 16px; line-height: 1.38; color: var(--muted) }
+#rd-studio .code,#rd-studio code { font: 500 15px/1.45 var(--code); overflow-wrap: anywhere; min-width: 0 }
+#rd-studio :where(.eyebrow,.thead,.caption) { font: 700 13px/1.25 var(--font); text-transform: uppercase; letter-spacing: .11em; color: #405155 }
+#rd-studio .spread,#rd-studio .siteleft,#rd-studio .actions,#rd-studio .links,#rd-studio .example,#rd-studio .guide,#rd-studio .bar,#rd-studio .doc-actions { display: flex; align-items: center; gap: 16px }
+#rd-studio .spread,#rd-studio .bar { justify-content: space-between }
+#rd-studio .siteleft { gap: 20px }
+#rd-studio .marker { background: linear-gradient(178deg,transparent 65%,#f6d570 66%,#f6d570 85%,transparent 86%); padding: 0 2px }
+#rd-studio .panel { background: var(--page); border: 1px solid #948d7c; border-radius: 10px; box-shadow: 0 3px 0 #15252b15; overflow: clip }
+#rd-studio .sheet { padding: 0 32px; min-width: 0 }
+#rd-studio .top { padding: 24px 0 18px }
+#rd-studio .top h2 { font-size: 30px; overflow-wrap: anywhere }
+#rd-studio .top p { margin-top: 5px }
+#rd-studio .link { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; font-size: 16px }
+#rd-studio .link:hover { color: var(--dark) }
+#rd-studio .why { font-size: 15px; min-height: 26px; text-decoration: underline dotted; text-underline-offset: 4px; font-weight: 600 }
+#rd-studio .why:hover,#rd-studio .why[aria-expanded=true] { color: var(--dark) }
+#rd-studio .btn,#rd-studio .alt { background: var(--rust); color: white; border: 1px solid transparent; padding: 11px 23px; min-height: 48px; border-radius: 7px; font-size: 18px; font-weight: 700; transition: transform .12s,box-shadow .12s }
+#rd-studio button.btn:hover:not(:disabled),#rd-studio .btn:focus-visible,#rd-studio button.alt:hover:not(:disabled),#rd-studio .alt:focus-visible,#rd-studio button.sample:hover,#rd-studio .sample:focus-visible { box-shadow: 4px 4px 0 var(--ink); transform: translate(-1px,-1px); text-decoration: none }
+#rd-studio .btn:hover { background: var(--dark) }
+#rd-studio .alt { color: var(--ink); border: 1px solid var(--ink); background: var(--page) }
+#rd-studio .alt:hover { background: #f1ebde }
+#rd-studio select { appearance: auto; background: var(--page); border: 1px solid #8d8a7d; padding: 7px 10px; border-radius: 6px; min-height: 42px; font-size: 16px; font-weight: 600; max-width: 100%; line-height: 1.2 }
+#rd-studio .guide { padding: 7px 0; border-block: 1px solid var(--line); justify-content: space-between; gap: 10px; flex-wrap: wrap }
+#rd-studio .guide .links { gap: 15px }
+#rd-studio .guide .why { font-size: 16px; min-height: 36px }
+#rd-studio select#bulk { min-width: 145px }
+#rd-studio .guide .actions { gap: 22px }
+#rd-studio .table { padding-top: 6px }
+#rd-studio .entry,#rd-studio .thead { display: grid; grid-template-columns: minmax(190px,1fr) minmax(146px,.8fr) minmax(0,1fr) minmax(0,1fr); column-gap: 26px; align-items: center }
+#rd-studio .thead { padding: 12px 0; border-bottom: 1.5px solid var(--ink) }
+#rd-studio .entry { padding: 13px 0; border-bottom: 1px solid var(--line); min-height: 74px; position: relative }
+#rd-studio .entry:last-child { border: 0 }
+#rd-studio .entry h3 { font: 700 19px/1.13 var(--font); letter-spacing: 0; margin-bottom: 2px }
+#rd-studio .entry .who p { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; row-gap: 0; font-size: 15px; color: var(--muted) }
+#rd-studio .entry select { width: 100% }
+#rd-studio .entry>.new { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+#rd-studio .entry>.old { color: #465455 }
+#rd-studio .entry .old,#rd-studio .entry .new { overflow-wrap: anywhere; min-width: 0 }
+#rd-studio .entry .new:before { position: absolute; content: "→"; font-family: var(--font); font-weight: 600; font-size: 20px; margin-left: -27px; color: #526060 }
+#rd-studio .entry .val { font: 500 15px/1.45 var(--code); overflow-wrap: anywhere }
+#rd-studio .old .val { text-decoration: line-through; text-decoration-color: #885569; text-decoration-thickness: 1px }
+#rd-studio .redacted { background: #18292d; color: #fffdf5; display: inline-block; line-height: 1.32; padding: 1px 6px 2px; border-radius: 2px; letter-spacing: .03em; font: 500 .94em/1.4 var(--code) }
+#rd-studio .new em,#rd-studio .outchange { font-style: normal; background: var(--sage); border-radius: 3px; padding: 2px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone }
+#rd-studio .openrow { grid-column: 1/-1; margin-top: 10px; padding: 12px 16px; font-size: 16px; line-height: 1.42; background: #f1ebdd; border-left: 3px solid var(--ink) }
+#rd-studio .flag { display: inline-block; color: var(--ink); font-size: 14px; line-height: 1.4; font-weight: 700; padding: 0 6px; border-radius: 3px; background: #f9df94; white-space: nowrap; vertical-align: 2px; letter-spacing: 0 }
+#rd-studio .entry.check { background: linear-gradient(to right,#fff6dc,transparent); box-shadow: -17px 0 #fff6dc,-20px 0 #e5b33d }
+#rd-studio .labelmini { display: none }
+#rd-studio .table.hiddenSrc .old { display: none }
+#rd-studio .hiddenSrc .entry,#rd-studio .hiddenSrc .thead { grid-template-columns: 1fr 1fr 1.25fr }
+#rd-studio .hiddenSrc .new:before { display: none }
+#rd-studio .bar { position: sticky; bottom: 0; z-index: 4; border-top: 1.5px solid var(--ink); background: var(--page); padding: 15px 32px; gap: 22px; box-shadow: 0 -4px 12px #17262a08 }
+#rd-studio .bar b { font-size: 20px }
+#rd-studio .bar .btn { min-width: 226px }
+#rd-studio .bar .small { margin-top: 2px }
+#rd-studio * { scroll-margin-block: 36px 130px }
+#rd-studio .reader { padding: 22px 0 25px; border-top: 1px solid var(--ink) }
+#rd-studio .reader h3 { font-size: 26px }
+#rd-studio .record-head { margin-bottom: 14px }
+#rd-studio .pager { display: flex; align-items: center; gap: 14px; font-size: 16px }
+#rd-studio .pager button { min-width: 40px; font-size: 22px; border-radius: 5px; border: 1px solid var(--line); line-height: 1 }
+#rd-studio .record { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); border: 1px solid var(--line); border-radius: 6px; background: #f8f3e8 }
+#rd-studio .rec { padding: 12px 14px; overflow-wrap: anywhere; border-right: 1px solid var(--line); min-width: 0 }
+#rd-studio .rec:last-child { border: 0 }
+#rd-studio .rec .caption { display: block; margin-bottom: 8px }
+#rd-studio .rec .val,#rd-studio .rec .code { font-size: 14px }
+#rd-studio .full { padding: 29px 32px }
+#rd-studio .choice { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px,4vw,64px) }
+#rd-studio .choice>section { min-width: 0 }
+#rd-studio .upload { border: 1.5px dashed #6b746c; border-radius: 8px; padding: 28px 22px; text-align: center; background: #faf6eb }
+#rd-studio .upload h2 { letter-spacing: -.025em; margin-bottom: 10px }
+#rd-studio .upload .btn { margin: 20px auto 14px; min-width: 202px }
+#rd-studio .samples { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 12px 0 0 }
+#rd-studio .sample { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; padding: 14px 14px; border: 1px solid #9b9589; background: var(--page); border-radius: 6px; min-height: 56px; font-weight: 700 }
+#rd-studio .sample .caption { font-size: 12px; color: #4c5656 }
+#rd-studio .example { padding: 16px 0; border-top: 1px solid var(--line); justify-content: space-between }
+#rd-studio .example button { font-size: 18px; min-height: 28px }
+#rd-studio .reference { margin: 14px 0 22px }
+#rd-studio .specimen .code { font-size: 17px }
+#rd-studio .why-note,#rd-studio .advisory { padding: 15px 17px; margin-top: 14px; background: var(--sage); font-size: 17px; border-radius: 5px }
+#rd-studio .samples-title { margin-top: 22px }
+#rd-studio .advisory { background: #fbefca; line-height: 1.4 }
+#rd-studio .doc-actions { justify-content: space-between; padding: 18px 0; flex-wrap: wrap }
+#rd-studio .paper { background: #faf6eb; padding: 22px 32px; border-block: 1px solid var(--line); font: 400 20px/1.75 var(--font); overflow-wrap: anywhere }
+#rd-studio .paper p+p { margin-top: 12px }
+#rd-studio .paper .redacted { font-size: 15px }
+#rd-studio .paper .code { font-size: 16px }
+#rd-studio .paper div { max-width: 76ch }
+#rd-studio .delivery { display: grid; grid-template-columns: 1.1fr 1fr; gap: 30px; margin: 25px 0 }
+#rd-studio .deliver { display: flex; flex-direction: column; align-items: flex-start; padding: 20px 24px; border: 1px solid #958f82; border-radius: 7px }
+#rd-studio .deliver h3 { margin-top: 9px; font: 500 19px/1.45 var(--code); overflow-wrap: anywhere }
+#rd-studio .deliver p { margin: 10px 0 18px }
+#rd-studio .deliver button { margin-top: auto }
+#rd-studio .inside { background: #f6f0e2; border: 1px solid #cec7b8 }
+#rd-studio .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+#rd-studio .toggle { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 16px; min-height: 42px; cursor: pointer }
+#rd-studio .toggle input { accent-color: var(--ink); width: 18px; height: 18px; margin: 0 }
+
+@media(prefers-reduced-motion:reduce) {
+#rd-studio * { transition: none!important }
+}
+
+@media(max-width:1150px) {
+#rd-studio .sheet { padding: 0 25px }
+#rd-studio .bar { padding: 14px 25px }
+#rd-studio .full { padding: 25px }
+#rd-studio .entry,#rd-studio .thead { column-gap: 21px; grid-template-columns: minmax(165px,1fr) minmax(145px,.78fr) minmax(0,1fr) minmax(0,1fr) }
+#rd-studio .entry .new:before { margin-left: -22px; font-size: 17px }
+#rd-studio .entry .val,#rd-studio .entry .code { font-size: 14px }
+#rd-studio .choice { gap: 30px }
+#rd-studio .sample { padding: 12px 10px }
+#rd-studio .guide .links { gap: 10px }
+#rd-studio .specimen .code { font-size: 15px }
+}
+
+@media(max-width:965px) {
+#rd-studio .guide .links>.eyebrow { display: none }
+#rd-studio .guide .actions { gap: 12px }
+#rd-studio .guide .links { gap: 14px }
+#rd-studio .guide .why { font-size: 15px }
+#rd-studio .entry,#rd-studio .thead { column-gap: 16px; grid-template-columns: 1.15fr 1fr 1fr 1fr }
+#rd-studio .entry>.new:before { display: none }
+#rd-studio .entry select { padding: 6px }
+#rd-studio .entry .who p { gap: 4px; line-height: 1.25 }
+#rd-studio .sheet { padding: 0 20px }
+#rd-studio .bar { padding: 13px 20px; gap: 14px }
+#rd-studio .bar .btn { min-width: 165px }
+#rd-studio .choice { grid-template-columns: 1fr }
+#rd-studio .full { padding: 22px }
+#rd-studio .record { grid-template-columns: repeat(3,minmax(0,1fr)) }
+#rd-studio .rec { border: 0 }
+#rd-studio .delivery { gap: 14px }
+#rd-studio .deliver { padding: 18px }
+}
+
+@media(max-width:760px) {
+#rd-studio .top { padding: 20px 0 13px }
+#rd-studio .top h2 { font-size: 26px }
+#rd-studio .top .link { white-space: nowrap }
+#rd-studio .guide { padding: 5px 0; gap: 2px }
+#rd-studio .guide .actions,#rd-studio .guide .links { width: 100%; justify-content: space-between }
+#rd-studio .guide .links>.eyebrow { display: inline }
+#rd-studio .entry,#rd-studio .hiddenSrc .entry { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px 16px; padding: 15px 0 }
+#rd-studio .entry .val { overflow-wrap: anywhere }
+#rd-studio .entry>.old,#rd-studio .entry>.new { display: block; align-self: start }
+#rd-studio .labelmini { display: block; font-size: 12px; margin-bottom: 5px; text-transform: uppercase; color: var(--muted); letter-spacing: .09em; font-weight: 700 }
+#rd-studio .thead { display: none }
+#rd-studio .entry h3 { font-size: 18px }
+#rd-studio .entry .who p { gap: 0 6px; font-size: 14px }
+#rd-studio .entry .why { font-size: 15px; min-height: 30px }
+#rd-studio .hiddenSrc .new { grid-column: 1/-1 }
+#rd-studio .openrow { margin: 0 }
+#rd-studio .guide .links { border-bottom: 1px dotted var(--line) }
+#rd-studio .guide .why { min-height: 39px }
+#rd-studio .guide .actions { padding-top: 5px }
+#rd-studio .entry.check { box-shadow: -12px 0 #fff6dc,-15px 0 #e5b33d }
+#rd-studio .bar b { font-size: 17px }
+#rd-studio .bar .small { font-size: 14px }
+#rd-studio .bar .btn { padding: 11px 14px; font-size: 17px }
+#rd-studio .reader h3 { font-size: 22px }
+#rd-studio .delivery { grid-template-columns: 1fr; gap: 16px }
+#rd-studio .paper { padding: 17px 16px; font-size: 18px }
+#rd-studio .doc-actions { gap: 8px; padding: 15px 0 }
+#rd-studio .doc-actions h3 { font-size: 22px }
+#rd-studio .record { display: block; padding: 6px 13px }
+#rd-studio .rec { display: grid; gap: 16px; align-items: baseline; grid-template-columns: 1fr 1.6fr; padding: 9px 0; border-bottom: 1px solid var(--line) }
+#rd-studio .rec .caption { margin: 0; font-size: 12px }
+#rd-studio .bar .btn { min-width: 140px }
+}
+
+@media(max-width:550px) {
+#rd-studio { }
+#rd-studio .siteleft { gap: 10px }
+#rd-studio .siteleft img { max-height: 38px }
+#rd-studio .sheet { padding: 0 16px }
+#rd-studio .full { padding: 16px }
+#rd-studio .top { gap: 8px; align-items: flex-start; padding: 16px 0 12px }
+#rd-studio .top h2 { font-size: 22px }
+#rd-studio .top p { font-size: 15px; line-height: 1.3 }
+#rd-studio .top .link { min-height: 28px; font-size: 15px }
+#rd-studio .guide .links>.eyebrow { display: none }
+#rd-studio .guide .links { gap: 4px }
+#rd-studio .guide select#bulk { font-size: 15px; min-width: 128px; max-width: 48%; padding: 6px }
+#rd-studio .toggle { font-size: 15px; gap: 7px }
+#rd-studio .guide .why { min-height: 34px }
+#rd-studio .entry,#rd-studio .hiddenSrc .entry { gap: 9px 12px; min-height: 0; padding: 14px 0 }
+#rd-studio .entry select { font-size: 16px; min-height: 44px }
+#rd-studio .entry .val { font-size: 14px }
+#rd-studio .entry .who p { gap: 0 6px }
+#rd-studio .flag { font-size: 12px; padding: 1px 4px }
+#rd-studio .table { padding-top: 0 }
+#rd-studio .bar { padding: 12px 14px; gap: 10px }
+#rd-studio .bar b { font-size: 16px }
+#rd-studio .bar .small { font-size: 14px }
+#rd-studio .bar button.btn { min-width: 0; max-width: 49%; flex-shrink: 0; padding: 12px }
+#rd-studio .reader { padding: 16px 0 }
+#rd-studio .record-head { display: block; margin-bottom: 8px }
+#rd-studio .pager { margin-top: 8px; justify-content: space-between }
+#rd-studio .reader .small { font-size: 15px }
+#rd-studio .choice { gap: 24px }
+#rd-studio .upload { padding: 20px 12px }
+#rd-studio .upload .btn { display: block; width: 100%; min-width: 0 }
+#rd-studio .samples { gap: 8px }
+#rd-studio .sample { align-items: start; flex-direction: column; gap: 6px; font-size: 16px }
+#rd-studio .specimen h2 { font-size: 25px }
+#rd-studio .example { padding: 10px 0; gap: 8px }
+#rd-studio .example button { font-size: 16px }
+#rd-studio .specimen .code { font-size: 14px }
+#rd-studio .advisory,#rd-studio .why-note { font-size: 16px }
+#rd-studio .doc-actions { display: block }
+#rd-studio .doc-actions .link { margin-top: 4px }
+#rd-studio .delivery { margin: 18px 0 }
+#rd-studio .deliver h3 { font-size: 16px }
+#rd-studio .deliver button { width: 100% }
+#rd-studio .paper { font-size: 17px; padding: 14px }
+#rd-studio .paper .code { font-size: 14px }
+#rd-studio .deliver { padding: 15px }
+}
+
+@media(max-width:368px) {
+#rd-studio .sheet { padding: 0 13px }
+#rd-studio .entry .val { font-size: 13px }
+#rd-studio .guide .why { font-size: 14px }
+#rd-studio .link,#rd-studio .guide .toggle { font-size: 14px }
+#rd-studio .guide .toggle input { width: 16px; height: 16px }
+#rd-studio .top h2 { font-size: 20px }
+#rd-studio .bar { padding: 9px 12px }
+#rd-studio .bar b { font-size: 15px }
+#rd-studio .bar .small { font-size: 13px }
+#rd-studio .bar button.btn { font-size: 15px; padding-inline: 9px }
+#rd-studio .top .link { font-size: 14px }
+#rd-studio .entry select { font-size: 15px }
+#rd-studio .entry .who p { font-size: 13px }
+#rd-studio .entry .flag { margin-top: 2px }
+#rd-studio .specimen .code { font-size: 13px }
+#rd-studio .entry h3 { font-size: 17px }
+}
+#rd-studio .difference { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; border-block: 1px solid var(--line); padding: 16px 0 }
+#rd-studio .pair { display: flex; flex-wrap: wrap; gap: 16px; align-items: center }
+#rd-studio .pair .code { font-size: 17px }
+#rd-studio .advisory+.reader,#rd-studio .advisory+.paper { margin-top: 18px }
+#rd-studio .reader+.reader { padding-bottom: 0 }
+#rd-studio .reader .doc-actions { padding-top: 0 }
+#rd-studio .panel h2:focus { outline: 0 }
+
+@media(max-width:760px) {
+#rd-studio .difference { gap: 10px }
+#rd-studio .pair { gap: 10px }
+#rd-studio .pair .code { font-size: 14px }
+#rd-studio .entry .old .labelmini { display: block }
+#rd-studio .entry .new .labelmini { display: block }
+}
+
+@media(max-height:450px) {
+#rd-studio .bar { position: static }
+}
+#rd-studio button.flag { min-height: 25px; border-bottom: 1px dotted; vertical-align: 1px }
+#rd-studio button.flag:hover { background: #f7ce5a; text-decoration: none }
+
+@media(max-width:550px) {
+#rd-studio .bar .small { font-size: 13px }
+#rd-studio .entry .who p { line-height: 1.25 }
+#rd-studio .entry h3 { letter-spacing: -.01em }
+#rd-studio .entry .flag { padding: 0 4px }
+#rd-studio .entry .who .why { min-height: 26px }
+#rd-studio .entry .code { font-size: 14px }
+#rd-studio .bar .btn { white-space: nowrap }
+#rd-studio .entry .old,#rd-studio .entry .new { line-height: 1.19 }
+#rd-studio .guide { margin-top: 2px }
+}
+
+@media(max-width:368px) {
+#rd-studio .bar .small { font-size: 13px }
+#rd-studio .bar { gap: 6px }
+#rd-studio .entry .code { font-size: 13px }
+#rd-studio .entry .who p { column-gap: 4px }
+#rd-studio .entry .who .why { font-size: 14px }
+#rd-studio .bar button.btn { padding-inline: 9px }
+#rd-studio .top p { font-size: 14px }
+#rd-studio .entry .flag { font-size: 12px }
+}
+
+@media(min-width:761px) and (max-height:840px) {
+#rd-studio .top { padding: 13px 0 }
+#rd-studio .top h2 { font-size: 27px }
+#rd-studio .bar { padding-block: 11px }
+#rd-studio .entry { padding-block: 6px; min-height: 61px }
+#rd-studio .thead { padding-block: 10px }
+#rd-studio .table { padding-top: 4px }
+}
+#rd-studio { max-width: 1200px; margin-inline: auto; min-width: 0; --font: Barlow,"Space Grotesk",Arial,sans-serif }
+#rd-studio .surface,#rd-studio .table,#rd-studio .sheet,#rd-studio .top>div,#rd-studio .entry>*,#rd-studio .bar>*,#rd-studio .difference>*,#rd-studio .pair>*,#rd-studio .deliver,#rd-studio .top,#rd-studio .reader,#rd-studio .rec,#rd-studio .guide>* { min-width: 0; overflow-wrap: anywhere }
+#rd-studio .table { display: block; width: 100% }
+#rd-studio .privacy { margin-top: 10px }
+#rd-studio .panel { overflow: clip }
+#rd-studio .panel .marker { font-size: 16px }
+#rd-studio .example,#rd-studio .hint { position: relative }
+#rd-studio .hint .why,#rd-studio .example .why,#rd-studio .why,#rd-studio .link { cursor: pointer }
+#rd-studio .mode,#rd-studio .extras,#rd-studio .copy-row,#rd-studio .files .actions,#rd-studio .file-title,#rd-studio .sheet-choice,#rd-studio .literal .actions,#rd-studio .copy { display: flex; gap: 14px; align-items: center; flex-wrap: wrap }
+#rd-studio .mode,#rd-studio .extras { justify-content: center }
+#rd-studio .mode { gap: 0; margin: 0 auto 20px }
+#rd-studio .mode button { font-size: 16px; padding: 8px 16px; border: 1px solid var(--ink) }
+#rd-studio .mode button:first-child { border-radius: 6px 0 0 6px }
+#rd-studio .mode button:last-child { border-radius: 0 6px 6px 0 }
+#rd-studio .mode button[aria-pressed=true] { background: var(--ink); color: var(--page) }
+#rd-studio .upload { padding: 20px }
+#rd-studio .upload h2 { font-size: 32px }
+#rd-studio .upload .btn { margin: 16px auto 6px }
+#rd-studio .upload.drag { background: var(--sage) }
+#rd-studio .upload .small { font-size: 16px }
+#rd-studio .btn:disabled { background: #e7e0d2; color: #465255; border-color: #958f82 }
+#rd-studio .advanced,#rd-studio .literal,#rd-studio .files,#rd-studio .file-title,#rd-studio .copy-row { border-top: 1px solid var(--line); padding: 15px 0 }
+#rd-studio .advanced { padding-bottom: 0; margin-top: 20px }
+#rd-studio .paste,#rd-studio .literal label { display: block; text-align: left; margin-block: 10px }
+#rd-studio textarea { font: 400 17px/1.4 var(--font); padding: 12px; border: 1px solid #827e6f; border-radius: 6px; background: white; display: block; width: 100%; margin: 8px 0; resize: vertical; color: var(--ink) }
+#rd-studio textarea:focus-visible { outline: 3px solid #245ea8; outline-offset: 2px }
+#rd-studio summary { font-size: 16px; font-weight: 600; line-height: 1.5; cursor: pointer }
+#rd-studio .format summary { font-size: 15px; min-height: 25px }
+#rd-studio .format { margin-top: 4px; max-width: 78ch }
+#rd-studio .top .actions,#rd-studio .files .spread { flex-wrap: wrap; justify-content: flex-end }
+#rd-studio .top .actions { flex: none; gap: 4px 16px }
+#rd-studio .sheet-choice { margin-top: 10px; gap: 8px }
+#rd-studio .sheet-choice select { width: min(100%,260px) }
+#rd-studio .files .spread { justify-content: space-between }
+#rd-studio .files ul { margin: 10px 0; list-style: none; padding: 0 }
+#rd-studio .files li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 7px 12px; border-bottom: 1px solid var(--line) }
+#rd-studio .files li.current { background: #f5edda }
+#rd-studio .files li .small { flex: 1 1 180px }
+#rd-studio .files li button { max-width: 100%; overflow-wrap: anywhere; text-align: left }
+#rd-studio .files li button[aria-current] { font-weight: 700 }
+#rd-studio .actions,#rd-studio .links { min-width: 0 }
+#rd-studio .guide select { max-width: 175px }
+#rd-studio .hint summary { font-size: 16px }
+#rd-studio .links:has(details[open]) { flex-wrap: wrap; align-items: flex-start }
+#rd-studio .links .hint:has(details[open]) { width: 100% }
+#rd-studio .hint details p { max-width: 55ch }
+#rd-studio .group-label { font-weight: 700; border-bottom: 1px solid var(--ink); padding: 12px 0; background: var(--paper) }
+#rd-studio .entry .confirm { grid-column: 1/-1; padding-left: 15px }
+#rd-studio .entry .who p { gap: 0 8px }
+#rd-studio .entry .old,#rd-studio .entry .new { white-space: pre-wrap }
+#rd-studio .entry .new .val { min-width: 0 }
+#rd-studio .entry .new em.redacted { background: #18292d; color: white }
+#rd-studio .entry .new .source { margin-left: 3px; font-size: 14px }
+#rd-studio .entry .openrow p+p { margin-top: 6px }
+#rd-studio .entry.check .openrow { margin-bottom: 0 }
+#rd-studio .entry.check .flag { vertical-align: 1px }
+#rd-studio .reader .record { display: flex; overflow-x: auto; align-items: stretch }
+#rd-studio .reader .rec { flex: 1 0 168px; min-width: 0; max-width: 380px; flex-basis: clamp(155px,18%,260px) }
+#rd-studio .reader .rec .caption { letter-spacing: .05em }
+#rd-studio .reader .rec .code { white-space: pre-wrap }
+#rd-studio .reader .paper { margin-top: 14px; overflow: auto; max-height: 65vh; line-height: 1.55; white-space: pre-wrap }
+#rd-studio .paper p+p { margin-top: 0 }
+#rd-studio .paper p { min-height: 1.55em }
+#rd-studio mark { color: var(--ink) }
+#rd-studio .redacted,#rd-studio .outchange { overflow-wrap: anywhere; max-width: 100% }
+#rd-studio .literal .actions { margin-top: 10px }
+#rd-studio .copy-row { gap: 6px 22px }
+#rd-studio .copy-row details[open] { width: 100% }
+#rd-studio .copy-row details[open] p { margin-top: 10px }
+#rd-studio .small.waiting { padding: 20px 0 }
+#rd-studio .deliver p { font-size: 17px }
+#rd-studio .status:not(:empty) { background: var(--sage); font-weight: 600; border-radius: 6px; padding: 12px 16px; margin-bottom: 12px }
+#rd-studio .advisory[role=alert] { margin-bottom: 12px }
+#rd-studio .advisory p { margin-top: 4px }
+#rd-studio .red-rules { --ink: 196 34% 13%; --paper: 42 100% 98%; --paper-2: 41 35% 89%; --forest: 196 34% 13%; font-size: 16px }
+#rd-studio .red-rules input { max-width: 100% }
+#rd-studio .red-rules button,#rd-studio .red-advanced button { font-weight: 600; padding: 6px 10px; border: 1px solid #827e6f; border-radius: 6px }
+#rd-studio .red-rules .btn-forest { background: #b54128; color: white }
+#rd-studio .red-advanced { --ink: 196 34% 13%; --paper: 42 100% 98%; margin-bottom: 15px }
+
+@media(max-width:965px) {
+#rd-studio .guide select { max-width: 145px }
+#rd-studio .entry .who p { gap: 3px }
+#rd-studio .top .actions { gap: 0 9px }
+}
+
+@media(max-width:760px) {
+#rd-studio .reader .record { display: block }
+#rd-studio .reader .rec { max-width: none }
+#rd-studio .scroll-tip { display: none }
+#rd-studio .top .actions { max-width: 32%; align-items: flex-start }
+#rd-studio .top .link { white-space: normal; text-align: right }
+#rd-studio .top h2 { font-size: 24px }
+#rd-studio .guide select { max-width: 48%; padding: 6px; font-size: 15px }
+#rd-studio .upload { padding: 16px 10px }
+#rd-studio .mode { margin-bottom: 12px }
+#rd-studio .mode button { min-width: 90px }
+#rd-studio .choice { gap: 24px }
+#rd-studio .sheet-choice { display: block }
+#rd-studio .sheet-choice select { display: block; width: 100%; margin-block: 5px }
+#rd-studio .entry .new .source { display: block; margin: 3px 0 0 }
+#rd-studio .guide .why,#rd-studio .hint summary { font-size: 15px }
+#rd-studio .example .code { font-size: 14px }
+#rd-studio .guide .links { gap: 6px }
+#rd-studio .pair .code { font-size: 14px }
+#rd-studio .files li { gap: 3px 10px }
+#rd-studio .bar button.btn { font-size: 16px; white-space: normal }
+}
+
+@media(max-width:420px) {
+#rd-studio .entry .who p { gap: 3px 6px }
+#rd-studio .mode button { font-size: 15px; padding-inline: 9px }
+#rd-studio .top h2 { font-size: 21px }
+#rd-studio .top .actions { max-width: 33% }
+#rd-studio .reader .rec { grid-template-columns: 1fr 1.4fr; gap: 10px }
+#rd-studio .reader .rec .code { font-size: 13px }
+#rd-studio .guide select { min-width: 0; width: 45% }
+#rd-studio .bar button.btn { font-size: 15px; padding-inline: 9px }
+#rd-studio .guide .links { gap: 2px }
+#rd-studio .guide .toggle { font-size: 14px }
+#rd-studio .top p { font-size: 14px }
+#rd-studio .upload h2 { font-size: 26px }
+}

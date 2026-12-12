@@ -65,10 +65,10 @@ export async function makeHasher(userKey = "") {
 // ---------- Reserved / catalog data pools (SafeSeed-style) ----------
 // The surnames are invented or plain words used as names nowhere (review, 2026-12-08: Blank,
 // Stubbs, Sample, Proxy and Draft are real surnames, so they are gone).
-const RESERVED_EMAIL_LOCALS = ["ada", "grace", "leibniz", "curie", "turing", "boole", "lovelace", "hopper", "erdos", "shannon"];
+const RESERVED_EMAIL_LOCALS = ["sample", "demo", "fixture", "example", "test"];
 const RESERVED_EMAIL_DOMAINS = ["example.com", "example.org", "example.net"]; // RFC 2606
 const RESERVED_NAMES_FIRST  = ["Alex", "Sam", "Robin", "Jamie", "Chris", "Taylor", "Morgan", "Casey", "Riley", "Reese", "Avery", "Blake", "Cameron", "Dakota", "Devon", "Emerson", "Finley", "Harper", "Hayden", "Jordan", "Kendall", "Logan", "Parker", "Quinn", "Rowan", "Sawyer", "Skyler", "Spencer", "Tatum", "Wren"];
-const RESERVED_NAMES_LAST   = ["Testerson", "Testcase", "Fixture", "Placeholder", "Fakeley", "Notreal", "Notaperson", "Nominal", "Redact", "Unrealton", "Example", "Specimen", "Mockford", "Dummyson", "Testworth", "Template", "Filler", "Fakerton", "Standin", "Sandbox", "Madeupson", "Pretendo", "Nullsen", "Fauxwell", "Mockington", "Sampleton", "Fixtor", "Dummington", "Stubbington", "Ersatz"];
+const RESERVED_NAMES_LAST   = ["Testerson", "Testcase", "Fixture", "Placeholder", "Fakeley", "Notreal", "Notaperson", "Nominal", "Standwell", "Unrealton", "Example", "Specimen", "Mockford", "Dummyson", "Testworth", "Template", "Filler", "Fakerton", "Standin", "Sandbox", "Madeupson", "Pretendo", "Nullsen", "Fauxwell", "Mockington", "Sampleton", "Fixtor", "Dummington", "Stubbington", "Ersatz"];
 const RESERVED_COMPANIES    = ["ACME Test Co.", "Example Holdings Ltd", "Placeholder Industries Inc.", "Sample Group AB", "Fixture Systems GmbH", "Not-Real Partners LLC"];
 const RESERVED_JOB_TITLES   = ["Test Analyst", "Sample Coordinator", "Placeholder Manager", "Fixture Designer", "Draft Specialist", "Notional Consultant"];
 const RESERVED_STREETS      = ["100 Example Way", "200 Sample Street", "300 Placeholder Rd", "400 Fixture Ave", "500 Notreal Ln"];
@@ -289,7 +289,7 @@ export function generalize(value, detectorId) {
     }
     case "job_title": {
       const seniority = /(Senior|Junior|Lead|Head|Chief|VP|Director)/i.exec(v);
-      return seniority ? seniority[0] + " (generalized)" : "Professional (generalized)";
+      return seniority ? seniority[0] : redact(v);
     }
     default: {
       // Generic generalization: keep first char + length bucket
@@ -386,6 +386,9 @@ export async function applyTransformations(parsed, columnPlan, options = {}) {
   }
   const ctx = { hash, rng, fakes, used, reused: new Set() };
 
+  // Examples are captured from the actual run, including its RNG and key.
+  // They're transient UI data and never passed into the JSON record.
+  const examples = columnPlan.map(() => null);
   const outRows = rows.map((r) => [...r]);
   const stats = columnPlan.map((c) => ({
     key: c.key, index: c.index, header: c.header, mode: c.mode || "column",
@@ -399,20 +402,27 @@ export async function applyTransformations(parsed, columnPlan, options = {}) {
   columnPlan.forEach((plan, ci) => {
     if (plan.mode !== "header") return;
     stats[ci].sampled = 1;
+    const label = headers[plan.index];
+    examples[ci] = { before: label, after: label };
     if (plan.transform === "keep") return;
-    outHeaders[plan.index] = renamedHeader(plan.index);
+    let name = renamedHeader(plan.index);
+    for (let n = headers.length + 1; outHeaders.includes(name); n++) name = "column_" + n;
+    outHeaders[plan.index] = name;
+    stats[ci].outputHeader = name;
+    examples[ci].after = name;
     stats[ci].changed = 1;
   });
 
   // Whole-cell columns.
   for (let ci = 0; ci < columnPlan.length; ci++) {
     const plan = columnPlan[ci];
-    if ((plan.mode || "column") !== "column" || plan.transform === "keep") continue;
+    if ((plan.mode || "column") !== "column") continue;
     for (let ri = 0; ri < outRows.length; ri++) {
       const original = outRows[ri][plan.index];
       if (original === undefined || original === null || String(original).trim() === "") continue;
       stats[ci].sampled++;
-      const next = await treat(original, plan.detectorId, plan, ctx);
+      const next = plan.transform === "keep" ? original : await treat(original, plan.detectorId, plan, ctx);
+      examples[ci] ??= { before: original, after: next, row: ri };
       if (next !== original) stats[ci].changed++;
       outRows[ri][plan.index] = next;
     }
@@ -429,18 +439,19 @@ export async function applyTransformations(parsed, columnPlan, options = {}) {
     // A whole-column replacement already removes the original value. Do not scan
     // newly generated fakes; if the column is kept, its text findings still apply.
     if (columnPlan.some(p => (p.mode || "column") === "column" && p.index === col && ["redact", "hash", "synthetic"].includes(p.transform))) continue;
+    const optionsForColumn = { ...scanOptions, nhsColumn: columnPlan.some(p => p.index === col && p.mode === "column" && p.detectorId === "nhs") };
     for (let ri = 0; ri < outRows.length; ri++) {
       const cell = outRows[ri][col];
       if (cell === undefined || cell === null || cell === "") continue;
       const text = String(cell);
       const replacements = [];
-      for (const span of scanText(text, scanOptions)) {
+      for (const span of scanText(text, optionsForColumn)) {
         const i = byKind.get(span.detectorId);
         if (i === undefined) continue; // detection scanned every row with the same rules
         stats[i].sampled++;
         const plan = columnPlan[i];
-        if (plan.transform === "keep") continue;
-        const next = String(await treat(span.value, span.detectorId, plan, ctx));
+        const next = plan.transform === "keep" ? span.value : String(await treat(span.value, span.detectorId, plan, ctx));
+        examples[i] ??= { before: span.value, after: next, row: ri };
         if (next === span.value) continue;
         stats[i].changed++;
         replacements.push({ start: span.start, end: span.end, text: next });
@@ -454,5 +465,8 @@ export async function applyTransformations(parsed, columnPlan, options = {}) {
     }
   }
 
-  return { headers: outHeaders, rows: outRows, stats, edits, hashKey: hash.keyMode, reused: [...ctx.reused].sort() };
+  for (const [i, p] of columnPlan.entries()) {
+    if (p.mode === "column" && examples[i]) examples[i].after = outRows[examples[i].row][p.index];
+  }
+  return { headers: outHeaders, rows: outRows, stats, edits, examples, hashKey: hash.keyMode, reused: [...ctx.reused].sort() };
 }

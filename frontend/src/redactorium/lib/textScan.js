@@ -243,7 +243,7 @@ export const TEXT_PATTERNS = [
  * Returns spans sorted by start: { start, end, detectorId, value, score }. Overlaps are
  * resolved in favor of the stronger claim (higher score, then the longer match).
  */
-export function scanText(text, { extra = [], knownNames = null } = {}) {
+export function scanText(text, { extra = [], knownNames = null, nhsColumn = false } = {}) {
   const s = String(text ?? "");
   if (!s) return [];
   const found = [];
@@ -258,7 +258,7 @@ export function scanText(text, { extra = [], knownNames = null } = {}) {
       const accepted = value !== ""
         && (!p.valid || p.valid(value))
         && (!p.validAt || p.validAt(value, s, start))
-        && (!p.context || p.context.test(s.slice(Math.max(0, start - CONTEXT_WINDOW), start)));
+        && (!p.context || (nhsColumn && p.id === "nhs") || p.context.test(s.slice(Math.max(0, start - CONTEXT_WINDOW), start)));
       if (!accepted) {
         // Resume just past the value's first character, not past its end: a real card or IBAN can
         // start inside a rejected candidate ("0134 4111 1111 1111 1111" fails the check digit,
@@ -268,7 +268,7 @@ export function scanText(text, { extra = [], knownNames = null } = {}) {
       }
       // Step back to the value's end so an adjacent match can reuse the boundary character.
       p.re.lastIndex = end > m.index ? end : m.index + 1;
-      found.push({ start, end, detectorId: p.id, value, score: p.score });
+      found.push({ start, end, detectorId: p.id, value, score: nhsColumn && p.id === "nhs" ? 1 : p.score });
     }
   }
   for (const rule of extra) {

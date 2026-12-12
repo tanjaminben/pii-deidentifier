@@ -57,13 +57,19 @@ export function detectColumns(parsed, opts = {}) {
     // still a kind the reader must decide about, and an undecided kind would pass through.
     const texts = rows.map((r) => (r[idx] === undefined || r[idx] === null ? "" : String(r[idx])));
     const nonEmpty = texts.filter((t) => t.trim() !== "").length;
-    const kinds = summarizeSpans(texts, scanOptions);
+    // A checksum-valid NHS span wins over a phone-shaped match. A different
+    // number elsewhere in the same cell still needs its own decision.
+    const kinds = summarizeSpans(texts, { ...scanOptions, nhsColumn: column?.top?.detectorId === "nhs" });
+    const sensitive = !isDocument && /\b(gender|ethnicity|diagnosis|salary)\b/i.test(headerWords(header));
     // A free-text header alone must not hide stronger evidence inside its values.
     // Retain direct field hints (e.g. Name), even for unfamiliar name formats.
     const proseHeader = /\b(notes?|comments?|messages?|details?|description|text)\b/i.test(header);
     const wholeColumn = column?.top && (column.top.hits > 0 || !proseHeader || kinds.length === 0);
     if (wholeColumn) {
-      out.push({ ...column, key: `col:${idx}`, mode: "column", suggested: defaultTransformFor(column.top) });
+      out.push({ ...column, sensitive, key: `col:${idx}`, mode: "column", suggested: defaultTransformFor(column.top) });
+    }
+    if (sensitive && !wholeColumn) {
+      out.push({ ...column, sensitive, key: `col:${idx}`, mode: "column", suggested: "keep" });
     }
     if (kinds.length) {
       for (const k of kinds) {
@@ -98,7 +104,7 @@ export function detectColumns(parsed, opts = {}) {
       }
       return;
     }
-    if (wholeColumn) return;
+    if (wholeColumn || sensitive) return;
 
     // Nothing found. A spreadsheet column still gets a row, so the reader can redact it by
     // hand; a document with nothing found has nothing to decide.
@@ -200,7 +206,7 @@ function columnVerdict(sample, idx, header, allDetectors) {
       // a label that says so, it is listed for the reader to decide, and kept by default.
       // Values that only look like the kind under a header that names something else ("Staff
       // Type" of "Full Time", a "Reach" of ten digits) are listed and kept by default.
-      const guess = !!((det.needsMatch && !hits) || (det.guessWithoutHint && !headerHit) ||
+      const guess = !!(!hits || (det.guessWithoutHint && !headerHit) ||
         (!headerHit && det.fieldWordGuess && FIELD_WORD.test(words)) ||
         (!headerHit && det.guessIfHeader && det.guessIfHeader.test(words)));
       // A matching header counts even when no value matches: a "phone" column in a format the
@@ -230,8 +236,8 @@ function columnVerdict(sample, idx, header, allDetectors) {
 }
 
 function defaultTransformFor(finding) {
-  if (finding.isCustom) return "redact";
   if (finding.guess) return "keep";
+  if (finding.isCustom) return "redact";
   switch (finding.detectorId) {
     case "email":
     case "phone":

@@ -1,68 +1,62 @@
-import { useCallback, useRef, useState } from "react";
-import { TID } from "@/redactorium/constants/testIds";
-import SamplePicker from "@/redactorium/components/SamplePicker";
+import { useRef, useState } from "react";
+import { SAMPLES, sampleFile } from "../lib/samples";
+import TreatmentLegend from "./TreatmentLegend";
+import CustomRulesPanel from "./CustomRulesPanel";
 
-export const ACCEPT = ".csv,.xlsx,.xls,.pdf,.docx,.txt,.md,.log";
+const ACCEPT = ".csv,.xlsx,.xls,.pdf,.docx,.txt,.md,.log";
 
-export default function FileDropZone({ onFile, onSample, error = "", customRulesPanel = null }) {
+export default function FileDropZone({ read, batch, setBatch, onRulesChange, Help, busy, adding = false }) {
+  const input = useRef(null);
+  const folder = useRef(null);
   const [drag, setDrag] = useState(false);
-  const [panel, setPanel] = useState(null);
-  const inputRef = useRef(null);
-
-  const onDrop = useCallback((e) => {
-    e.preventDefault();
-    setDrag(false);
-    const f = e.dataTransfer?.files?.[0];
-    if (f) onFile(f);
-  }, [onFile]);
-
-  const toggle = (name) => setPanel((current) => (current === name ? null : name));
-
-  return (
-    <section className="red-upload-stage max-w-6xl mx-auto px-4 md:px-6 mt-4">
-      <div
-        data-testid={TID.dropzone}
-        onDragEnter={(e) => { e.preventDefault(); setDrag(true); }}
-        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+  const [pasting, setPasting] = useState(false);
+  const [paste, setPaste] = useState("");
+  const choose = e => {
+    const list = Array.from(e.target.files);
+    e.target.value = "";
+    if (list.length) read(list, false);
+  };
+  const inputs = <>
+    <input hidden ref={input} type="file" accept={ACCEPT} multiple={batch} data-testid="file-input" onChange={choose} />
+    <input hidden ref={folder} type="file" webkitdirectory="" multiple data-testid="folder-input" onChange={choose} />
+  </>;
+  if (adding) return <div className="actions">{inputs}
+    <button className="link" onClick={() => input.current.click()}>Add files</button>
+    <button className="link" onClick={() => folder.current.click()}>Add folder</button>
+  </div>;
+  return <div className="panel full">
+    <div className="choice"><section>
+      {inputs}
+      <div className={"upload" + (drag ? " drag" : "")} data-testid="dropzone"
+        onDragOver={e => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
-        onDrop={onDrop}
-        onClick={() => inputRef.current?.click()}
-        className={`red-drop-card dropzone cursor-pointer ${drag ? "is-drag" : ""}`}
-      >
-        <h2 className="red-drop-title">Drop a file here</h2>
-        <p className="red-drop-formats">CSV · Excel · Word · PDF · text · Markdown · log files</p>
-        <div className="red-upload-actions red-pair">
-          <button
-            data-testid="choose-file-btn"
-            className="btn-forest"
-            onClick={(e) => { e.stopPropagation(); inputRef.current?.click(); }}
-          >
-            Choose a file
-          </button>
+        onDrop={e => { e.preventDefault(); setDrag(false); if (!busy) read(Array.from(e.dataTransfer.files), false); }}>
+        <div className="mode" role="group" aria-label="File mode">
+          <button data-testid="mode-single-btn" aria-pressed={!batch} onClick={() => setBatch(false)}>Single file</button>
+          <button data-testid="mode-batch-btn" aria-pressed={batch} onClick={() => setBatch(true)}>Batch</button>
         </div>
-        <SamplePicker onSample={onSample} />
-        <input
-          data-testid={TID.fileInput}
-          ref={inputRef}
-          type="file"
-          className="hidden"
-          accept={ACCEPT}
-          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onFile(f); }}
-        />
+        <h2>{batch ? "Drop files here" : "Drop a file here"}</h2>
+        <p className="small">CSV, Excel, Word, PDF, text, Markdown or log</p>
+        <button type="button" data-testid="choose-file-btn" className="btn" onClick={() => input.current.click()}>{batch ? "Choose files" : "Choose a file"}</button>
+        <div className="extras">
+          {batch && <button className="link" onClick={() => folder.current.click()}>Choose folder</button>}
+          <button className="link" aria-expanded={pasting} onClick={() => setPasting(!pasting)}>Paste text</button>
+          {Help && <Help section="SupportedFiles">File limits</Help>}
+        </div>
+        {pasting && <div className="paste">
+          <label>Text to review<textarea rows="5" autoComplete="off" spellCheck={false} value={paste} onChange={e => setPaste(e.target.value)} /></label>
+          <button className="alt" disabled={!paste.trim()} onClick={() => read([new File([paste], "pasted-text.txt", { type: "text/plain" })], false)}>Review text</button>
+        </div>}
       </div>
-
-      {error && <p className="red-boundary" role="alert" data-testid="load-error">{error}</p>}
-
-      {customRulesPanel && (
-        <div className="red-under-zone">
-          <button type="button" className="text-action" aria-expanded={panel === "rules"} aria-controls="red-custom-rules" onClick={() => toggle("rules")}>
-            Custom rules
-          </button>
-        </div>
-      )}
-      {customRulesPanel && (
-        <div id="red-custom-rules" className="red-under-panel" hidden={panel !== "rules"}>{customRulesPanel}</div>
-      )}
-    </section>
-  );
+      <h3 className="samples-title">Try a sample</h3>
+      <div className="samples">
+        {SAMPLES.map((s,i) => <button key={s.id} className="sample" data-testid={i ? "sample-" + s.id : "use-sample-btn"}
+          onClick={() => read([sampleFile(s.id)], true)}>{s.label}<span className="caption">{s.file.split(".").pop()}</span></button>)}
+      </div>
+    </section><TreatmentLegend Help={Help} examples /></div>
+    <details className="advanced"><summary>Custom rules</summary>
+      <CustomRulesPanel onRulesChange={onRulesChange} />
+      {Help && <Help section="SavedRules">How saved rules work</Help>}
+    </details>
+  </div>;
 }

@@ -90,20 +90,22 @@ export function isDigitMask(format) {
   return sections.length > 0 && sections.every((s) => /^[0#\-\s()]+$/.test(s) && (/[-\s()]/.test(s) || /^0{2,}$/.test(s)));
 }
 
-export async function parseXLSX(file) {
+export async function parseXLSX(file, selectedSheet) {
   const buf = await file.arrayBuffer();
   let wb;
   try { wb = XLSX.read(buf, { type: "array", cellNF: true }); }
   catch { throw new Error("This file could not be opened as a spreadsheet"); }
   // The first sheet a person would see: hidden sheets are skipped.
   const visible = wb.SheetNames.filter((_, i) => !wb.Workbook?.Sheets?.[i]?.Hidden);
-  const sheetName = visible[0] || wb.SheetNames[0];
+  if (selectedSheet != null && !wb.SheetNames.includes(selectedSheet)) throw new Error("Choose a sheet in this workbook.");
+  const sheetName = selectedSheet ?? [...visible, ...wb.SheetNames].find(name => wb.Sheets[name]?.["!ref"]);
+  if (!sheetName) throw new Error("This workbook has no readable sheets.");
   const ws = wb.Sheets[sheetName];
   for (const [addr, cell] of Object.entries(ws)) {
     if (addr[0] === "!" || !cell || cell.t !== "n" || !cell.z) continue;
     if (SSF.is_date(cell.z)) {
       // Dates are stored as day counts; write them as dates, or a birth date reads as a ZIP code.
-      cell.v = SSF.format(cell.v % 1 ? "yyyy-mm-dd hh:mm:ss" : "yyyy-mm-dd", cell.v);
+      cell.v = SSF.format(cell.v % 1 ? "yyyy-mm-dd hh:mm:ss" : "yyyy-mm-dd", cell.v, { date1904: !!wb.Workbook?.WBProps?.date1904 });
     } else if (isDigitMask(cell.z)) {
       // A number shown through a digit mask is an identifier: 2139 under 00000 is the ZIP
       // 02139, and 78051120 under 000-00-0000 is an SSN. Read the text a person sees, which is
@@ -117,7 +119,7 @@ export async function parseXLSX(file) {
   }
   const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
   if (aoa.length === 0) throw new Error(`The sheet "${sheetName}" is empty`);
-  return tableFrom(aoa, "xlsx", { sheetName, sheetNames: wb.SheetNames });
+  return tableFrom(aoa, "xlsx", { sheetName, sheetNames: wb.SheetNames, hiddenSheets: wb.SheetNames.filter(n => !visible.includes(n)) });
 }
 
 // ---- DOCX ----  (structured — preserves formatting for round-trip)
@@ -175,11 +177,11 @@ export async function parsePDF(file) {
 }
 
 // ---- dispatch ----
-export async function parseFile(file) {
+export async function parseFile(file, selectedSheet) {
   const name = file.name.toLowerCase();
   const ext = name.includes(".") ? name.split(".").pop() : "";
   if (ext === "csv") return parseCSV(file);
-  if (ext === "xlsx" || ext === "xls") return parseXLSX(file);
+  if (ext === "xlsx" || ext === "xls") return parseXLSX(file, selectedSheet);
   if (ext === "docx") return parseDOCX(file);
   if (ext === "pdf") return parsePDF(file);
   if (ext === "txt" || ext === "md" || ext === "log") return parseTXT(file, ext);

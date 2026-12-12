@@ -35,7 +35,7 @@ test("H1: personal data in the header row is found, renamed, and kept out of the
   });
   const json = JSON.stringify(log);
   for (const leak of ["Lovelace", "Hopper", "grace.hopper", "Turing", "415-555-0134"]) assert.ok(!json.includes(leak), leak);
-  const preview = await previewOf(parsed, plan, { hasher: async (v) => v });
+  const preview = previewOf(parsed, plan, applied);
   assert.ok(!preview.columns.some((c) => /Lovelace|Hopper|Turing/.test(c)), "the preview shows the new names");
 });
 

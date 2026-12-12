@@ -129,7 +129,7 @@ export async function buildOutput(parsed, edits = null) {
 
 // ---- The record (JSON) ----
 // What ran, what it found, what the reader chose, and fingerprints of the file before and
-// after. It never holds the personal data itself: no matched values, no examples, no hash key.
+// after. File names, kept headers and sheet names may identify people. No matched examples or hash key.
 // Why a kind's fakes can run out, in the record's words.
 const REUSE_REASON = {
   credit_card: "there are only a few published test card numbers",
@@ -148,11 +148,11 @@ export function buildLogJSON({ inputFile, format, columnPlan, stats, detectionRe
   const where = (mode) => (mode === "text" ? "text" : mode === "header" ? "column name" : "column");
   // A column name that held personal data is written as its new numbered name, never the original.
   const renamed = new Set(columnPlan.filter((p) => p.mode === "header" && p.transform !== "keep").map((p) => p.index));
-  const nameOf = (index, header) => (renamed.has(index) ? renamedHeader(index) : header);
+  const nameOf = (index, header) => (renamed.has(index) ? stats.find(s => s.mode === "header" && s.index === index)?.outputHeader || renamedHeader(index) : header);
   const log = {
     tool: "PII Redactorium",
     version: "0.2.0",
-    profile: "pattern-based (no AI model, no network)",
+    profile: "Pattern matching in the browser. File processing does not upload file contents.",
     run: {
       started_at: startedAt,
       finished_at: finishedAt,
@@ -173,7 +173,7 @@ export function buildLogJSON({ inputFile, format, columnPlan, stats, detectionRe
       hash_algorithm: "HMAC-SHA-256, first 16 hex characters",
       hash_key: hashKey === "user-supplied" ? "supplied by the user, not stored" : "random, generated for this run and not stored",
       synthetic_seed: seed || null,
-      catalog: "SafeSeed-style reserved / cited fields",
+      catalog: "PII Redactorium reserved ranges, documented examples and fictional values",
       detectors_run: [...DETECTORS.map((d) => d.id), ...customDetectors.map((d) => d.id)],
     },
     detection: detectionResults.map((c) => ({
@@ -205,12 +205,12 @@ export function buildLogJSON({ inputFile, format, columnPlan, stats, detectionRe
       ...(p.mode === "text"
         ? { matches_found: stats[i].sampled, matches_changed: stats[i].changed }
         : { cells_touched: stats[i].sampled, cells_changed: stats[i].changed }),
-      reviewer_note: p.note && p.note.trim() ? p.note.trim() : null,
+      ...(p.note?.trim() ? { reviewer_note: p.note.trim() } : {}),
     })),
     limits: [
       ...reused.map((kind) => `The fakes for ${kind} ran out: ${REUSE_REASON[kind] || "the range of safe values is small"}. Some different values share one fake, so do not join or count on this column.`),
       "This record comes from a client-side tool and is not signed. It documents what was done; it is not a cryptographic proof of who did it.",
-      "Detection is pattern matching. 'Nothing found' means nothing matched the patterns, not that the file holds no personal data.",
+      "Detection is pattern matching. 'Nothing found' means nothing matched the patterns, not that the file holds no personal information.",
     ],
   };
   if (meta?.cleaned) {

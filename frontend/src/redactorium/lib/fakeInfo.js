@@ -17,7 +17,7 @@ export const FAKE_LEVELS = {
 };
 
 export const KIND_INFO = {
-  email: { level: "reserved", fake: "A name at example.com, .org or .net, domains RFC 2606 reserves.", misses: "Addresses written with “at” and “dot”." },
+  email: { level: "reserved", fake: "A sample label and number at example.com, .org or .net, domains RFC 2606 reserves.", misses: "Addresses written with “at” and “dot”." },
   phone: { level: "reserved", fake: "A 555-0100 to 555-0199 number, which NANPA keeps for fiction, in a US area code.", misses: "Numbers without a country or area code, and extensions." },
   ssn: { level: "invalid", fake: "Starts with 000, an area the SSA never issues.", misses: "Nine digits with no dashes and no SSN or ITIN label nearby." },
   credit_card: { level: "test", fake: "A card processor's published test number.", misses: "Card numbers split across cells or masked already." },
