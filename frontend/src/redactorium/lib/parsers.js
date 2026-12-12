@@ -146,34 +146,40 @@ export async function parsePDF(file) {
   // Keep file contents inside this origin. The matching worker is vendored in public/.
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs", document.baseURI).href;
   const buf = await file.arrayBuffer();
-  let doc;
-  // isEvalSupported: false keeps pdf.js from compiling font programs with new Function; the
-  // page CSP has no unsafe-eval.
-  try { doc = await pdfjs.getDocument({ data: buf, isEvalSupported: false }).promise; }
-  catch (e) {
-    if (e && e.name === "PasswordException") throw new Error("This PDF is password-protected. Remove the password, then try again.");
-    throw new Error("This file could not be opened as a PDF");
+  // Each load owns a PDF.js worker. Only the extracted text survives this call.
+  const task = pdfjs.getDocument({ data: buf, isEvalSupported: false });
+  try {
+    let doc;
+    // isEvalSupported: false keeps pdf.js from compiling font programs with new Function; the
+    // page CSP has no unsafe-eval.
+    try { doc = await task.promise; }
+    catch (e) {
+      if (e && e.name === "PasswordException") throw new Error("This PDF is password-protected. Remove the password, then try again.");
+      throw new Error("This file could not be opened as a PDF");
+    }
+    // One row per line of text, as the PDF lays it out; pageStarts marks where each page begins
+    // so the clean PDF keeps the same page breaks.
+    const lines = [];
+    const pageStarts = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      const content = await page.getTextContent();
+      pageStarts.push(lines.length);
+      for (const line of pdfTextLines(content.items)) lines.push(line);
+    }
+    if (!lines.some((l) => l.trim())) {
+      throw new Error("PII Redactorium could not find readable text in this PDF. It may be a scan.");
+    }
+    return {
+      kind: "text",
+      format: "pdf",
+      headers: ["line"],
+      rows: lines.map(t => [t]),
+      meta: { joiner: "\n", pageStarts, pageCount: doc.numPages },
+    };
+  } finally {
+    await task.destroy();
   }
-  // One row per line of text, as the PDF lays it out; pageStarts marks where each page begins
-  // so the clean PDF keeps the same page breaks.
-  const lines = [];
-  const pageStarts = [];
-  for (let p = 1; p <= doc.numPages; p++) {
-    const page = await doc.getPage(p);
-    const content = await page.getTextContent();
-    pageStarts.push(lines.length);
-    for (const line of pdfTextLines(content.items)) lines.push(line);
-  }
-  if (!lines.some((l) => l.trim())) {
-    throw new Error("PII Redactorium could not find readable text in this PDF. It may be a scan.");
-  }
-  return {
-    kind: "text",
-    format: "pdf",
-    headers: ["line"],
-    rows: lines.map(t => [t]),
-    meta: { joiner: "\n", pageStarts, pageCount: doc.numPages },
-  };
 }
 
 // ---- dispatch ----
